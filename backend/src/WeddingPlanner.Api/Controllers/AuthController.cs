@@ -357,11 +357,21 @@ public class AuthController : ControllerBase
             // account may have been made by someone else with the owner's Gmail, waiting for
             // the owner to arrive through Google and fill in a plan the other person can read.
             // Google has now vouched for the real owner: the unproven password goes (the owner
-            // can set one with "forgot password"), and the address counts as confirmed.
+            // can set one with "forgot password"), and the address counts as confirmed. Removing
+            // it also gives the account a new security stamp, which ends every earlier sign-in
+            // (TokenService.StampClaim): a token from before could otherwise set a new password.
             user.EmailConfirmed = true;
             var secured = await _users.RemovePasswordAsync(user); // saves both changes
             if (!secured.Succeeded)
                 return BadRequest(secured.Errors.Select(e => e.Description));
+
+            // Open partner links made before that go too: each one lets whoever holds it join the
+            // plan for 14 days. After the password, so the old sign-in can't make another. A
+            // partner who already joined stays: they can't be told apart from a real one, and the
+            // plan's settings list them, with a way to remove them.
+            await _db.CoupleInvites
+                .Where(i => i.CreatedByUserId == user.Id && i.AcceptedAt == null)
+                .ExecuteDeleteAsync();
         }
 
         var roles = await _users.GetRolesAsync(user);

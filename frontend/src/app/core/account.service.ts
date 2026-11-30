@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { AuthResponse, AuthService } from './auth.service';
 
 export interface AccountInfo {
   email: string;
@@ -22,14 +23,22 @@ export interface ChangePasswordPayload {
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly base = environment.apiBaseUrl;
 
   getAccount(): Observable<AccountInfo> {
     return this.http.get<AccountInfo>(`${this.base}/api/account/me`);
   }
 
-  changePassword(payload: ChangePasswordPayload): Observable<void> {
-    return this.http.post<void>(`${this.base}/api/account/password`, payload);
+  /**
+   * Change the password, or set the first one. It signs the account out everywhere else; this
+   * browser carries on with the new token in the answer. (An API from before that answers 204
+   * with no body and leaves the current token working, so there is nothing to replace.)
+   */
+  changePassword(payload: ChangePasswordPayload): Observable<AuthResponse | null> {
+    return this.http
+      .post<AuthResponse | null>(`${this.base}/api/account/password`, payload)
+      .pipe(tap((r) => r && this.auth.renewSession(r)));
   }
 
   /** News and offers by e-mail, on or off. */

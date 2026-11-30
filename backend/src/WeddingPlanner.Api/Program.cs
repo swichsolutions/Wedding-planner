@@ -120,19 +120,37 @@ builder.Services
         };
         options.Events = new JwtBearerEvents
         {
-            // A vendor token names a profile (the "vendorId" claim). It counts only while the
-            // account still owns that profile: an admin can unlink a profile that went to the
-            // wrong person, and that must hold at once, not when the 72-hour token runs out.
+            // A token is signed for 72 hours, but the account can change under it. Both checks
+            // below must hold at once, not when the token runs out, so each request with a token
+            // looks its account up (one read by primary key).
             OnTokenValidated = async ctx =>
             {
-                var claimed = ctx.Principal?.FindFirst("vendorId")?.Value;
-                if (claimed is null) return;
-                var userId = ctx.Principal!.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                             ?? ctx.Principal.FindFirst("sub")?.Value;
+                var principal = ctx.Principal!;
+                var userId = principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                             ?? principal.FindFirst("sub")?.Value;
                 var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                var owns = userId is not null && int.TryParse(claimed, out var vendorId)
-                           && await db.Users.AnyAsync(u => u.Id == userId && u.VendorId == vendorId);
-                if (!owns) ctx.Fail("The account no longer owns this vendor profile.");
+                var account = await db.Users
+                    .Where(u => u.Id == userId)
+                    .Select(u => new { u.SecurityStamp, u.VendorId })
+                    .FirstOrDefaultAsync();
+
+                // 1. The password hasn't changed since this sign-in (TokenService.StampClaim).
+                // Without this, someone who signed up with another person's email kept a working
+                // token after Google sign-in had removed their password, and could use it to set
+                // a new one. A token from before the claim existed has none, and fails too.
+                if (account is null
+                    || principal.FindFirst(TokenService.StampClaim)?.Value != TokenService.StampOf(account.SecurityStamp))
+                {
+                    ctx.Fail("The account's password changed after this sign-in, or the account is gone.");
+                    return;
+                }
+
+                // 2. A vendor token names a profile (the "vendorId" claim). It counts only while
+                // the account still owns that profile: an admin can unlink a profile that went to
+                // the wrong person.
+                if (principal.FindFirst("vendorId")?.Value is string claimed
+                    && claimed != account.VendorId?.ToString())
+                    ctx.Fail("The account no longer owns this vendor profile.");
             },
         };
     });

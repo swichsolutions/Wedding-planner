@@ -12,7 +12,7 @@ export interface AuthUser {
   vendorId: number | null;
 }
 
-interface AuthResponse {
+export interface AuthResponse {
   token: string;
   email: string;
   roles: string[];
@@ -308,6 +308,14 @@ export class AuthService {
     return this.http
       .post<AuthResponse>(`${this.base}/api/auth/reset-password`, { userId, token, newPassword })
       .pipe(tap((r) => this.store(r)));
+  }
+
+  /**
+   * Same account, new token. A password change ends every sign-in of the account, this one
+   * included, and answers with the token that keeps this browser signed in.
+   */
+  renewSession(r: AuthResponse): void {
+    this.store(r);
   }
 
   logout(): void {

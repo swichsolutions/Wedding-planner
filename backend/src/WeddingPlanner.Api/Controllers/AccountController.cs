@@ -1,3 +1,4 @@
+using WeddingPlanner.Api.Auth;
 using WeddingPlanner.Api.Dtos;
 using WeddingPlanner.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -18,8 +19,13 @@ namespace WeddingPlanner.Api.Controllers;
 public class AccountController : ControllerBase
 {
     private readonly UserManager<AppUser> _users;
+    private readonly TokenService _tokens;
 
-    public AccountController(UserManager<AppUser> users) => _users = users;
+    public AccountController(UserManager<AppUser> users, TokenService tokens)
+    {
+        _users = users;
+        _tokens = tokens;
+    }
 
     [HttpGet("me")]
     public async Task<ActionResult<AccountDto>> GetMe()
@@ -53,13 +59,15 @@ public class AccountController : ControllerBase
     /// <summary>
     /// Change the password (requires the current one) — or, for a passwordless account created
     /// via Google sign-in, set a password for the first time so the user can also sign in with
-    /// email + password. Returns a short error code the client localizes.
+    /// email + password. Either one ends every sign-in of the account, this one included
+    /// (TokenService.StampClaim), so it answers like sign-in: the client replaces its token with
+    /// the one in the answer and stays signed in. A failure is a short code the client localizes.
     /// </summary>
     [HttpPost("password")]
     // ChangePasswordAsync verifies the current password without touching lockout —
     // throttle it so a session holder can't brute-force the current password.
     [EnableRateLimiting("auth")]
-    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+    public async Task<ActionResult<AuthResponseDto>> ChangePassword([FromBody] ChangePasswordDto dto)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
@@ -79,7 +87,11 @@ public class AccountController : ControllerBase
             result = await _users.AddPasswordAsync(user, dto.NewPassword);
         }
 
-        if (result.Succeeded) return NoContent();
+        if (result.Succeeded)
+        {
+            var roles = await _users.GetRolesAsync(user);
+            return Ok(new AuthResponseDto(_tokens.Create(user, roles), user.Email!, roles.ToArray(), user.VendorId));
+        }
 
         // Wrong current password is the common, user-actionable case → give it a distinct code.
         var code = result.Errors.Any(e => e.Code == "PasswordMismatch")
