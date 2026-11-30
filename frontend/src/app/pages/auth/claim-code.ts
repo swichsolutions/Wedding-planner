@@ -12,7 +12,8 @@ import { focusFirstInvalid, passwordChecks, passwordValidator } from '../../core
 import { pageTitle } from '../../core/page-title';
 import { SignupConsent } from '../../components/signup-consent/signup-consent';
 
-type Stage = 'enter' | 'checking' | 'found' | 'invalid';
+/** 'invalid': the API refused the code. 'failed': it could not be checked, so it may still be good. */
+type Stage = 'enter' | 'checking' | 'found' | 'invalid' | 'failed';
 
 /**
  * A vendor takes over the profile an admin made for them (2026-11-13). The admin sends a link
@@ -60,10 +61,15 @@ type Stage = 'enter' | 'checking' | 'found' | 'invalid';
             <p class="auth__intro" role="status">{{ 'auth.code.checking' | translate }}</p>
           }
           @case ('invalid') {
-            <h1 id="cc-invalid" tabindex="-1">{{ 'auth.code.invalidTitle' | translate }}</h1>
+            <h1 id="cc-result" tabindex="-1">{{ 'auth.code.invalidTitle' | translate }}</h1>
             <p class="auth__intro">{{ 'auth.code.invalidBody' | translate }}</p>
             <a class="btn btn--primary" routerLink="/contact">{{ 'auth.code.contact' | translate }}</a>
             <p class="auth__alt"><a routerLink="/kodi" (click)="stage.set('enter')">{{ 'auth.code.tryAgain' | translate }}</a></p>
+          }
+          @case ('failed') {
+            <h1 id="cc-result" tabindex="-1">{{ 'auth.code.failedTitle' | translate }}</h1>
+            <p class="auth__intro">{{ (tooMany() ? 'auth.code.failedTooMany' : 'auth.code.failedBody') | translate }}</p>
+            <button class="btn btn--primary" type="button" (click)="check()">{{ 'auth.code.retry' | translate }}</button>
           }
           @case ('found') {
             <h1>{{ 'auth.code.foundTitle' | translate }}</h1>
@@ -137,6 +143,8 @@ export class ClaimCode implements OnDestroy {
   /** The server renders the start; the code is checked in the browser (the lookup is rate-limited per visitor). */
   protected readonly stage = signal<Stage>('enter');
   protected readonly info = signal<ClaimCodeInfo | null>(null);
+  /** The check failed on the rate limit (429): waiting helps, checking the connection doesn't. */
+  protected readonly tooMany = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly attempted = signal(false);
@@ -214,25 +222,34 @@ export class ClaimCode implements OnDestroy {
       next: () => this.router.navigateByUrl('/dashboard'),
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
-        if (err.status === 404) this.showInvalid(); // used or expired meanwhile
+        if (err.status === 404) this.showResult('invalid'); // used or expired meanwhile
         else this.error.set(err.status === 429 ? 'pwReset.tooMany' : 'auth.registerError');
       },
     });
   }
 
-  private check(): void {
+  /**
+   * Looks the code up (also the "try again" button). Only a 404 is about the code. The rate limit,
+   * no connection or a server error says nothing about it, and calling a good code dead sent
+   * people off to ask for a new one.
+   */
+  protected check(): void {
+    this.stage.set('checking');
     this.auth.claimCodeInfo(this.code).subscribe({
       next: (info) => {
         this.info.set(info);
         this.stage.set('found');
       },
-      error: () => this.showInvalid(),
+      error: (err: HttpErrorResponse) => {
+        this.tooMany.set(err.status === 429);
+        this.showResult(err.status === 404 ? 'invalid' : 'failed');
+      },
     });
   }
 
-  private showInvalid(): void {
-    this.stage.set('invalid');
-    afterNextRender(() => (this.host.nativeElement.querySelector('#cc-invalid') as HTMLElement | null)?.focus(), {
+  private showResult(stage: 'invalid' | 'failed'): void {
+    this.stage.set(stage);
+    afterNextRender(() => (this.host.nativeElement.querySelector('#cc-result') as HTMLElement | null)?.focus(), {
       injector: this.injector,
     });
   }
