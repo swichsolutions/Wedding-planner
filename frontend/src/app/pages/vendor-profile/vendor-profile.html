@@ -10,7 +10,7 @@
             @if (v.photos[activePhoto()]; as photo) {
               <button type="button" class="gallery__zoom" (click)="openLightbox()"
                 [attr.aria-label]="'gallery.fullscreen' | translate">
-                <img id="profile-gallery-main" [src]="photo.url" [alt]="photo.alt"
+                <img id="profile-gallery-main" [src]="sized(photo.url, 1600)" [alt]="photo.alt"
                   width="1200" height="900" fetchpriority="high" />
               </button>
               @if (photo.isRealWedding) {
@@ -51,7 +51,7 @@
                     (click)="selectPhoto(i)" aria-controls="profile-gallery-main"
                     [attr.aria-pressed]="i === activePhoto()">
                     <!-- the photo's description names the button -->
-                    <img [src]="p.url" [alt]="p.alt" loading="lazy" width="160" height="120" />
+                    <img [src]="sized(p.url, 320)" [alt]="p.alt" loading="lazy" width="160" height="120" />
                   </button>
                 </li>
               }

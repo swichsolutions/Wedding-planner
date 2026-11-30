@@ -37,6 +37,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ToastService } from '../../core/toast.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.service';
+import { sizedImage } from '../../core/images';
 import { formatGel } from '../../core/money';
 import { nameInitial } from '../../core/name-initial';
 import { formatDate } from '../../core/dates';
@@ -420,6 +421,11 @@ export class VendorProfile implements OnDestroy {
   }
 
   /** The name's first letter, shown where the photos would be while a vendor has none. */
+  /** A photo at the width it is shown at; the full-screen view alone takes the stored one. */
+  protected sized(url: string, width: number): string {
+    return sizedImage(url, width) ?? url;
+  }
+
   protected initial(name: string): string {
     return nameInitial(name);
   }

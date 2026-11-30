@@ -265,11 +265,20 @@
                   @if (group() !== 'venues') {
                     <div class="dash__checks" role="group" aria-labelledby="d-served-l">
                       <span id="d-served-l" class="dash__checks-label">{{ 'dash.servedRegions' | translate }}</span>
-                      @for (r of otherRegions(); track r) {
-                        <label class="dash__check">
-                          <input type="checkbox" [checked]="servedRegions().includes(r)" (change)="toggleIn('servedRegions', r)" />
-                          {{ 'catalog.regions.' + r | translate }}
-                        </label>
+                      @for (r of regions; track r) {
+                        @if (r === ownRegion()) {
+                          <!-- the business's own region (the field above): always on -->
+                          <label class="dash__check dash__check--own">
+                            <input type="checkbox" checked disabled />
+                            {{ 'catalog.regions.' + r | translate }}
+                            <span class="dash__check-note">{{ 'dash.ownRegion' | translate }}</span>
+                          </label>
+                        } @else {
+                          <label class="dash__check">
+                            <input type="checkbox" [checked]="servedRegions().includes(r)" (change)="toggleIn('servedRegions', r)" />
+                            {{ 'catalog.regions.' + r | translate }}
+                          </label>
+                        }
                       }
                     </div>
                   }
@@ -479,7 +488,7 @@
               </div>
               <p class="photos__hint">{{ 'dash.photoHint' | translate }}</p>
               @if (uploading()) { <p class="photos__status" role="status">{{ 'dash.uploading' | translate }}</p> }
-              @if (uploadError()) { <p class="cform__error" role="alert">{{ 'dash.uploadError' | translate }}</p> }
+              @if (uploadError(); as problem) { <p class="cform__error" role="alert">{{ problem | translate }}</p> }
 
               @if (photos().length === 0) {
                 <p class="dash__empty">{{ 'dash.noPhotos' | translate }}</p>

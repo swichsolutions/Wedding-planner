@@ -903,7 +903,7 @@
     "loadError": "Couldn’t load your data. Please sign in again.",
     "photosTitle": "Photos",
     "addPhotos": "Add photos",
-    "photoHint": "JPG, PNG or WebP – max 8MB, up to 20.",
+    "photoHint": "JPG, PNG or WebP, up to 20. Large photos are made smaller as they upload.",
     "uploading": "Uploading…",
     "uploadError": "Upload failed.",
     "photoError": "Couldn't save the change. Try again.",
@@ -925,7 +925,8 @@
     "priceUnit": "Price is",
     "region": "Region",
     "selectRegion": "Choose a region",
-    "servedRegions": "Other regions you work in",
+    "servedRegions": "Regions you work in",
+    "ownRegion": "(main)",
     "alsoOffers": "You also offer",
     "styles": "Style",
     "features": "Extras",
@@ -2345,7 +2346,7 @@
     "next": "Next",
     "create": "Create and continue",
     "livePreview": "Live preview",
-    "photoError": "The photo didn’t upload. Use JPG, PNG or WebP, up to 8 MB.",
+    "photoError": "The photo didn’t upload. Use JPG, PNG or WebP.",
     "publishedToast": "Your invitation is live.",
     "publishIncomplete": "An invitation needs both names and the date before it can go live.",
     "unpublishTitle": "Take the invitation offline?",
@@ -2570,5 +2571,9 @@
     "body": "Add your business to the catalog and show your work to couples who are planning a wedding.",
     "cta": "Add your business",
     "how": "How does it work?"
+  },
+  "photoFile": {
+    "type": "This file is not a photo. Use JPG, PNG or WebP.",
+    "tooBig": "The photo is too large and could not be made smaller. Try another file."
   }
 }

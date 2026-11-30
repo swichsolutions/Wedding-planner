@@ -8,6 +8,7 @@ import { Vendor } from '../../core/vendor.models';
 import { WishlistService } from '../../core/wishlist.service';
 import { BudgetVendorsService } from '../../core/budget-vendors.service';
 import { AuthService } from '../../core/auth.service';
+import { sizedImage } from '../../core/images';
 import { formatGel } from '../../core/money';
 import { nameInitial } from '../../core/name-initial';
 
@@ -33,6 +34,8 @@ export class VendorCard {
   });
   /** The name's first letter, shown where the photo would be while a vendor has none. */
   protected readonly initial = computed(() => nameInitial(this.vendor().name));
+  /** The cover at the card's size (about 350px wide, twice that on a phone's screen), not the stored 2560px. */
+  protected readonly cover = computed(() => sizedImage(this.vendor().photos[0]?.url, 800));
   /** The profile link's tooltip: what the name alone doesn't say (category and city). */
   protected readonly linkTitle = computed(() => {
     const v = this.vendor();

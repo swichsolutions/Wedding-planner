@@ -12,9 +12,10 @@ import {
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { EMPTY, catchError, concatMap, finalize, from, tap } from 'rxjs';
+import { EMPTY, catchError, concatMap, finalize, from, switchMap, tap } from 'rxjs';
 
 import { focusFirstInvalid } from '../../core/forms';
+import { photoErrorKey, preparePhoto } from '../../core/photo-file';
 import {
   CATEGORIES,
   FEATURES,
@@ -101,7 +102,8 @@ export class Dashboard {
 
   protected readonly photos = signal<VendorPhotoAdmin[]>([]);
   protected readonly uploading = signal(false);
-  protected readonly uploadError = signal(false);
+  /** The message for photos that did not go up (a translation key), or null. */
+  protected readonly uploadError = signal<string | null>(null);
 
   /** Photo order last confirmed by the server — what the grid reverts to if a reorder fails. */
   private lastSavedIds: number[] = [];
@@ -190,10 +192,12 @@ export class Dashboard {
     return g ? FEATURES[g] : [];
   });
   protected readonly defaultUnit = computed(() => defaultUnit(this.group() ?? undefined));
-  /** Regions offered as "also works in": everything except the vendor's own region. */
-  protected readonly otherRegions = computed(() => REGIONS.filter((r) => r !== this.ownRegion()));
-  /** Mirrors the form's region control (kept in sync by a valueChanges subscription). */
-  private readonly ownRegion = signal('');
+  /**
+   * Mirrors the form's region control (kept in sync by a valueChanges subscription). In the list
+   * of regions the business works in, its own one is shown ticked and locked: left out, the list
+   * looked as if a region were missing (Beka, 2026-11-30: "we have missed იმერეთი").
+   */
+  protected readonly ownRegion = signal('');
 
   protected get packages(): FormArray<FormGroup> {
     return this.form.controls.packages;
@@ -352,20 +356,22 @@ export class Dashboard {
     input.value = ''; // allow re-selecting the same file
     if (!files.length) return;
 
-    this.uploadError.set(false);
+    this.uploadError.set(null);
     this.uploading.set(true);
     // Sequential (concatMap), not parallel: parallel uploads get their SortOrder
     // from response timing, shuffling files that were picked together.
     from(files)
       .pipe(
         concatMap((file) =>
-          this.dashboard.uploadPhoto(file, this.vendorId).pipe(
+          // a camera's 30 MB file is drawn smaller in the browser first (core/photo-file.ts)
+          from(preparePhoto(file)).pipe(
+            switchMap((ready) => this.dashboard.uploadPhoto(ready, this.vendorId)),
             tap((p) => {
               this.photos.update((list) => [...list, p]);
               this.lastSavedIds = [...this.lastSavedIds, p.id];
             }),
-            catchError(() => {
-              this.uploadError.set(true);
+            catchError((err: unknown) => {
+              this.uploadError.set(photoErrorKey(err, 'dash.uploadError'));
               return EMPTY; // keep uploading the remaining files
             }),
           ),

@@ -18,6 +18,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { from, switchMap } from 'rxjs';
 
 import {
   AdminContent as AdminContentPage,
@@ -40,6 +41,7 @@ import { movedAddress } from '../../core/old-addresses';
 import { SCHEDULES_PATH } from '../../core/schedule-addresses';
 import { formatDate } from '../../core/dates';
 import { focusFirstInvalid } from '../../core/forms';
+import { PhotoError, photoErrorKey, preparePhoto } from '../../core/photo-file';
 import { renderMarkdown } from '../../core/markdown';
 import { ToastService } from '../../core/toast.service';
 import { LanguageService } from '../../i18n/language.service';
@@ -332,16 +334,19 @@ export class AdminContent {
     for (const file of files) {
       this.uploading.update((n) => n + 1);
       await new Promise<void>((resolve) => {
-        this.api.uploadPhoto(page.id, file).subscribe({
-          next: (photo) => {
-            this.photos.update((list) => [...list, photo]);
-            resolve();
-          },
-          error: (err: HttpErrorResponse) => {
-            this.toast.error(this.errorFor(err));
-            resolve();
-          },
-        });
+        // a large photo is drawn smaller in the browser first (core/photo-file.ts)
+        from(preparePhoto(file))
+          .pipe(switchMap((ready) => this.api.uploadPhoto(page.id, ready)))
+          .subscribe({
+            next: (photo) => {
+              this.photos.update((list) => [...list, photo]);
+              resolve();
+            },
+            error: (err: unknown) => {
+              this.toast.error(err instanceof PhotoError ? photoErrorKey(err, '') : this.errorFor(err as HttpErrorResponse));
+              resolve();
+            },
+          });
       });
       this.uploading.update((n) => n - 1);
     }

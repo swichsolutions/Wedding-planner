@@ -365,6 +365,12 @@ The app is deliberately config-driven; a bare deploy fails in specific known way
 6. **Cloudinary** (`Cloudinary:CloudName/ApiKey/ApiSecret`) for photo storage — without
    it the API falls back to local-disk uploads (then set `LocalUploads:PublicBase` to
    the public URL and persist the uploads folder).
+   Photos are made smaller in the browser before they are sent (2026-11-30, `core/photo-file.ts`:
+   businesses send 25–30 MB camera files, and the API and Cloudinary's free plan refuse them):
+   anything over 2560px on the long side or over 8 MB becomes a 2560px JPEG; a photo that fits
+   goes up untouched. A new place that uploads a photo calls `preparePhoto` first. The API's 8 MB
+   check stays as the safety net. Business photos are shown through `sizedImage` (card 800,
+   profile 1600, thumbnails 320); only the full-screen view takes the stored file.
    Venue floor plans (B5) arrive as PDFs, photos or screenshots; a PDF's first page is drawn to
    a PNG in the browser (`core/floor-plan-file.ts`, pdf.js lazy-loaded; its worker is an
    angular.json asset served at `/pdfjs/`), so storage only ever holds images. A couple's

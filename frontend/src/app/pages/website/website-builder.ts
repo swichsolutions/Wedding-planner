@@ -3,11 +3,13 @@ import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { from, switchMap } from 'rxjs';
 
 import { cityName } from '../../core/catalog';
 import { LanguageService } from '../../i18n/language.service';
 import { ConfirmService } from '../../core/confirm.service';
 import { CoupleProfile, CoupleService } from '../../core/couple.service';
+import { photoErrorKey, preparePhoto } from '../../core/photo-file';
 import { downloadBlob, qrPng, qrShape, QrShape } from '../../core/qr';
 import { ToastService } from '../../core/toast.service';
 import { WeddingDayService } from '../../core/wedding-day.service';
@@ -428,18 +430,21 @@ export class WebsiteBuilder {
     if (!file || this.photoBusy()) return;
     this.photoBusy.set(true);
     const seq = ++this.commitSeq;
-    this.svc.uploadPhoto(file).subscribe({
-      next: (s) => {
-        this.photoArrived(seq, s);
-        this.photoBusy.set(false);
-        input.value = '';
-      },
-      error: () => {
-        this.photoBusy.set(false);
-        input.value = '';
-        this.toast.error('invitation.photoError');
-      },
-    });
+    // a large photo is drawn smaller in the browser first (core/photo-file.ts)
+    from(preparePhoto(file))
+      .pipe(switchMap((ready) => this.svc.uploadPhoto(ready)))
+      .subscribe({
+        next: (s) => {
+          this.photoArrived(seq, s);
+          this.photoBusy.set(false);
+          input.value = '';
+        },
+        error: (err: unknown) => {
+          this.photoBusy.set(false);
+          input.value = '';
+          this.toast.error(photoErrorKey(err, 'invitation.photoError'));
+        },
+      });
   }
 
   protected removePhoto(): void {
@@ -471,16 +476,18 @@ export class WebsiteBuilder {
         return;
       }
       const seq = ++this.commitSeq;
-      this.svc.addGalleryPhoto(files[i]).subscribe({
-        next: (s) => {
-          this.photoArrived(seq, s);
-          upload(i + 1);
-        },
-        error: () => {
-          this.photoBusy.set(false);
-          this.toast.error('invitation.photoError');
-        },
-      });
+      from(preparePhoto(files[i]))
+        .pipe(switchMap((ready) => this.svc.addGalleryPhoto(ready)))
+        .subscribe({
+          next: (s) => {
+            this.photoArrived(seq, s);
+            upload(i + 1);
+          },
+          error: (err: unknown) => {
+            this.photoBusy.set(false);
+            this.toast.error(photoErrorKey(err, 'invitation.photoError'));
+          },
+        });
     };
     upload(0);
   }
