@@ -10,6 +10,8 @@
             @if (v.photos[activePhoto()]; as photo) {
               <button type="button" class="gallery__zoom" (click)="openLightbox()"
                 [attr.aria-label]="'gallery.fullscreen' | translate">
+                <!-- decorative; the same small file as the photo's thumbnail -->
+                <img class="gallery__backdrop" [src]="sized(photo.url, 320)" alt="" aria-hidden="true" />
                 <img id="profile-gallery-main" [src]="sized(photo.url, 1600)" [alt]="photo.alt"
                   width="1200" height="900" fetchpriority="high" />
               </button>

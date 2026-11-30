@@ -30,6 +30,21 @@
   }
 }
 
+// The main photo's frame, shared with the skeleton. Its size doesn't depend on the photo, so
+// nothing jumps when the photo changes. Most businesses upload tall photos: on phones the frame
+// is tall too, and on wider screens it is never higher than the window under the header and the
+// back link, so the whole photo is on screen at once.
+@mixin photo-frame {
+  width: 100%; // without it a capped height narrows the frame as well, to keep its ratio
+  aspect-ratio: 4 / 5;
+  min-height: 18rem;
+  max-height: max(18rem, calc(100svh - var(--hdr-h) - 6.5rem));
+
+  @include bp.respond-to(md) {
+    aspect-ratio: 4 / 3;
+  }
+}
+
 // ---- loading skeleton (mirrors .profile__layout so nothing jumps) ----
 .profile-skel {
   padding-block: var(--space-8) var(--space-20);
@@ -47,7 +62,7 @@
 }
 
 .profile-skel__media {
-  aspect-ratio: 4 / 3;
+  @include photo-frame;
   border-radius: var(--radius-lg);
 }
 
@@ -77,16 +92,28 @@
 
 // ---- gallery ----
 .gallery__main {
+  @include photo-frame;
   position: relative;
-  aspect-ratio: 4 / 3;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+  background: var(--paper-deep);
 
+  // The whole photo, never cropped (2026-11-30: filling a 4:3 frame cut almost half of a tall
+  // photo away, faces included). The space beside it shows the same photo, blurred.
   img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: contain;
+  }
+
+  .gallery__backdrop {
     object-fit: cover;
+    filter: blur(24px);
+    opacity: 0.55;
+    transform: scale(1.15); // the blur fades at its edges: keep them outside the frame
   }
 }
 
@@ -117,6 +144,7 @@
 }
 
 .gallery__zoom {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
