@@ -280,6 +280,15 @@ export class VendorBrowse {
     this.navigate({ q: value.trim() || null });
   }
 
+  /**
+   * An emptied search box drops the search at once (deleting the words, or the box's own ×):
+   * the results kept the old search until "Search" was pressed again (2026-12-02). New words
+   * still wait for the button or Enter, so the list doesn't reload at every letter.
+   */
+  protected clearSearchIfEmpty(value: string): void {
+    if (!value.trim() && this.filter().q) this.navigate({ q: null });
+  }
+
   protected retry(): void {
     this.reload.update((n) => n + 1);
   }
