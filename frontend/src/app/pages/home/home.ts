@@ -188,7 +188,7 @@ export class Home {
     start.focus({ preventScroll: true });
   }
 
-  /** 03 — the categories: the catalog's slugs folded into nine cards (the carousel; the older
+  /** 03 — the categories: the catalog's slugs folded into ten cards (the carousel; the older
    * editorial index went on 2026-11-13, it is in git history). A card is its name and its
    * picture; the count of vendors it used to show went on 2026-11-18, and the page no longer
    * asks the API for it. */
@@ -199,7 +199,7 @@ export class Home {
     // One card per catalog group, in the header menu's order and under its names (guide §4).
     // Until 2026-11-26 two cards were single categories (rings, transport): the accessories and
     // "other services" groups were only in the menu, and their other categories had no card.
-    { key: 'venues', slugs: ['darbazi', 'keiteringi'], link: groupPath('venues'), img: '/media/cat/venues.webp' },
+    { key: 'venues', slugs: ['darbazi', 'keiteringi', 'khelis-motseris-sivrtse'], link: groupPath('venues'), img: '/media/cat/venues.webp' },
     { key: 'photo', slugs: ['fotografi', 'videografi'], link: groupPath('photo'), img: '/media/cat/photo.webp' },
     { key: 'decor', slugs: ['dekori', 'floristi', 'inventari'], link: groupPath('decor'), img: '/media/cat/decor.webp' },
     { key: 'music', slugs: ['musika', 'tamada', 'tsamqvani', 'gasartobi'], link: groupPath('music'), img: '/media/cat/music.webp' },
@@ -207,7 +207,9 @@ export class Home {
     { key: 'attire', slugs: ['kaba', 'kostiumi', 'pekhsatsmeli'], link: groupPath('attire'), img: '/media/cat/attire.webp' },
     { key: 'accessories', slugs: ['aksesuarebi', 'bechdebi'], link: groupPath('accessories'), img: '/media/cat/rings.webp' },
     { key: 'beauty', slugs: ['makiaji', 'tmis-stili', 'manikiuri', 'saloni', 'movla'], link: groupPath('beauty'), img: '/media/cat/beauty.webp' },
-    { key: 'other', slugs: ['transporti', 'bechduri-mosatsvevebi', 'koordinatori'], link: groupPath('other'), img: '/media/cat/transport.webp' },
+    { key: 'cars', slugs: ['transporti', 'manqanis-gaformeba'], link: groupPath('cars'), img: '/media/cat/transport.webp' },
+    // the car picture until "other services" has one of its own (2026-12-02: the cars took transport away)
+    { key: 'other', slugs: ['bechduri-mosatsvevebi', 'koordinatori'], link: groupPath('other'), img: '/media/cat/transport.webp' },
   ];
 
   protected readonly categoryRows = computed<CategoryRow[]>(() =>

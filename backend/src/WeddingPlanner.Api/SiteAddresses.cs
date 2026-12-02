@@ -23,6 +23,7 @@ public static class SiteAddresses
         ["attire"] = "samosi",
         ["accessories"] = "aqsesuarebi",
         ["beauty"] = "silamaze-da-momzadeba",
+        ["cars"] = "saqortsilo-manqanebi",
         ["other"] = "skhva-momsakhurebebi",
     };
 

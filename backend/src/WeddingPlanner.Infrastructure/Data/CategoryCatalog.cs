@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 namespace WeddingPlanner.Infrastructure.Data;
 
 /// <summary>
-/// The catalog taxonomy (design-system/PROPOSALS.md P1, approved 2026-10-21): 9 groups,
-/// 26 categories (2026-11-10: attire and accessories split, guest accommodation removed).
+/// The catalog taxonomy (design-system/PROPOSALS.md P1, approved 2026-10-21): 10 groups,
+/// 28 categories (2026-11-10: attire and accessories split, guest accommodation removed;
+/// 2026-12-02: civil ceremony venues added, and a wedding cars group: transport moved into it
+/// as „მანქანა“, car decoration added).
 /// Owned by code and synced into the Categories table on every startup in every environment —
 /// vendor registration and the catalog need the rows, and a fresh production database
 /// otherwise has none. Existing slugs never change (they're live URLs).
@@ -13,13 +15,15 @@ namespace WeddingPlanner.Infrastructure.Data;
 /// </summary>
 public static class CategoryCatalog
 {
-    public static readonly string[] Groups = { "venues", "photo", "decor", "music", "cake", "attire", "accessories", "beauty", "other" };
+    public static readonly string[] Groups = { "venues", "photo", "decor", "music", "cake", "attire", "accessories", "beauty", "cars", "other" };
 
     public static readonly (string Slug, string Group, string Ka, string En)[] Categories =
     {
         // Singular, like the others: it labels one vendor ("სივრცე · თბილისი").
         ("darbazi", "venues", "სივრცე", "Venue"),
         ("keiteringi", "venues", "ქეითერინგი", "Catering"),
+        // 2026-12-02: where a couple signs the marriage registration („ხელის მოწერა“), as a place of its own.
+        ("khelis-motseris-sivrtse", "venues", "ხელის მოწერის სივრცე", "Civil ceremony venue"),
         ("fotografi", "photo", "ფოტოგრაფი", "Photographer"),
         ("videografi", "photo", "ვიდეოგრაფი", "Videographer"),
         ("dekori", "decor", "დეკორატორი", "Decorator"),
@@ -41,7 +45,9 @@ public static class CategoryCatalog
         ("manikiuri", "beauty", "მანიკიური", "Nails"),
         ("saloni", "beauty", "სილამაზის სალონი", "Beauty salon"),
         ("movla", "beauty", "მოვლის მომსახურებები", "Care (spa, skincare)"),
-        ("transporti", "other", "ტრანსპორტი", "Transport"),
+        // 2026-12-02: transport became the wedding cars group's „მანქანა“; its slug stays (a live URL).
+        ("transporti", "cars", "მანქანა", "Car"),
+        ("manqanis-gaformeba", "cars", "მანქანის გაფორმება", "Car decoration"),
         ("bechduri-mosatsvevebi", "other", "ბეჭდური მოსაწვევები", "Printed invitations"),
         ("koordinatori", "other", "ქორწილის დღის კოორდინატორი", "Day-of coordinator"),
     };

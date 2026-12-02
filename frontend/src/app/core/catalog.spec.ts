@@ -15,6 +15,9 @@ import {
   categoryKey,
   cityName,
   defaultUnit,
+  groupOf,
+  packageOwnUnit,
+  packageUnitOptions,
   stylesFor,
 } from './catalog';
 import ka from '../i18n/ka.json';
@@ -28,7 +31,8 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
   it('puts every category in a known group, and every group has categories', () => {
     for (const c of CATEGORIES) expect(GROUPS).toContain(c.group);
     for (const g of GROUPS) expect(categoriesIn(g).length).toBeGreaterThan(0);
-    expect(CATEGORIES.length).toBe(26);
+    expect(CATEGORIES.length).toBe(28);
+    expect(GROUPS.length).toBe(10);
   });
 
   it('keeps the 14 live category URLs', () => {
@@ -48,8 +52,19 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
       ...SETTINGS.map((s) => `catalog.settings.${s}`),
       ...VENUE_TYPES.map((v) => `catalog.venueTypes.${v}`),
       ...TRAVEL_POLICIES.map((p) => `catalog.travel.${p}`),
+      // the header menu's dropdown and the home page's cards show every group too
+      ...GROUPS.flatMap((g) => [`nav.g.vendors.i.${g}.t`, `nav.g.vendors.i.${g}.d`]),
+      ...GROUPS.flatMap((g) => [`home.find.cat.${g}.name`, `home.find.cat.${g}.sub`]),
     ];
     for (const key of keys) {
+      expect(typeof t(ka, key), `ka: ${key}`).toBe('string');
+      expect(typeof t(en, key), `en: ${key}`).toBe('string');
+    }
+  });
+
+  it('has a plural name for every category, in both languages (page titles, breadcrumbs)', () => {
+    for (const c of CATEGORIES) {
+      const key = c.key.replace('category.', 'categoryPlural.');
       expect(typeof t(ka, key), `ka: ${key}`).toBe('string');
       expect(typeof t(en, key), `en: ${key}`).toBe('string');
     }
@@ -67,6 +82,117 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
     expect(stylesFor('decor')).not.toContain('documentary');
     expect(stylesFor('decor').length).toBeGreaterThan(0);
     expect(stylesFor('cake')).toEqual([]);
+  });
+});
+
+describe('civil ceremony venues („ხელის მოწერის სივრცე“, 2026-12-02)', () => {
+  const slug = 'khelis-motseris-sivrtse';
+
+  it('are the third category of venues and catering, after venue and catering', () => {
+    expect(categoriesIn('venues').map((c) => c.slug)).toEqual(['darbazi', 'keiteringi', slug]);
+    expect(groupOf(slug)).toBe('venues');
+  });
+
+  it('carry their own names in Georgian and English', () => {
+    const key = categoryKey(slug);
+    expect(key).toBe('category.civilVenue');
+    expect(t(ka, key)).toBe('ხელის მოწერის სივრცე');
+    expect(t(en, key)).toBe('Civil ceremony venue');
+    expect(t(ka, 'categoryPlural.civilVenue')).toBe('ხელის მოწერის სივრცეები');
+    expect(t(en, 'categoryPlural.civilVenue')).toBe('Civil ceremony venues');
+  });
+
+  it('price per guest unless the business picks a unit, like the rest of the group', () => {
+    expect(defaultUnit(groupOf(slug))).toBe('guest');
+  });
+});
+
+describe('wedding cars („საქორწილო მანქანები“, 2026-12-02)', () => {
+  it('are a group of their own, just before other services', () => {
+    expect(GROUPS.slice(-2)).toEqual(['cars', 'other']);
+  });
+
+  it('hold two tabs: the car (once transport) and car decoration', () => {
+    expect(categoriesIn('cars').map((c) => c.slug)).toEqual(['transporti', 'manqanis-gaformeba']);
+  });
+
+  it('took transport out of other services', () => {
+    expect(categoriesIn('other').map((c) => c.slug)).toEqual(['bechduri-mosatsvevebi', 'koordinatori']);
+    expect(groupOf('transporti')).toBe('cars');
+  });
+
+  it('carry their names in Georgian and English', () => {
+    expect(t(ka, 'catalog.groups.cars')).toBe('საქორწილო მანქანები');
+    expect(t(en, 'catalog.groups.cars')).toBe('Wedding cars');
+    expect(t(ka, categoryKey('transporti'))).toBe('მანქანა');
+    expect(t(en, categoryKey('transporti'))).toBe('Car');
+    expect(categoryKey('manqanis-gaformeba')).toBe('category.carDecor');
+    expect(t(ka, 'category.carDecor')).toBe('მანქანის გაფორმება');
+    expect(t(en, 'category.carDecor')).toBe('Car decoration');
+  });
+
+  it('give each tab a page title that differs from the group’s', () => {
+    for (const dict of [ka, en]) {
+      const group = t(dict, 'catalog.groups.cars');
+      expect(t(dict, 'categoryPlural.transport')).not.toBe(group);
+      expect(t(dict, 'categoryPlural.carDecor')).not.toBe(group);
+    }
+  });
+
+  it('no longer list transport under other services, in the menu or on the home page', () => {
+    for (const dict of [ka, en]) {
+      expect(t(dict, 'nav.g.vendors.i.other.d')).not.toMatch(/ტრანსპორტ|transport/i);
+      expect(t(dict, 'home.find.cat.other.sub')).not.toMatch(/ტრანსპორტ|transport/i);
+    }
+  });
+
+  it('price per event unless the business picks a unit', () => {
+    expect(defaultUnit('cars')).toBe('event');
+  });
+});
+
+describe('venue types: villa („ვილა“, 2026-12-02)', () => {
+  it('is offered after the five earlier types, which keep their order', () => {
+    expect(VENUE_TYPES).toEqual(['restaurant', 'hall', 'openAir', 'winery', 'hotel', 'villa']);
+  });
+
+  it('is named in Georgian and English', () => {
+    expect(t(ka, 'catalog.venueTypes.villa')).toBe('ვილა');
+    expect(t(en, 'catalog.venueTypes.villa')).toBe('Villa');
+  });
+});
+
+describe('a package’s price unit (each one listed once, 2026-12-02)', () => {
+  it('lists every unit exactly once, with the empty option standing for the inherited one', () => {
+    for (const inherited of PRICE_UNITS) {
+      const shown = [inherited, ...packageUnitOptions(inherited, '')];
+      expect(shown.sort(), `inherited: ${inherited}`).toEqual([...PRICE_UNITS].sort());
+    }
+  });
+
+  it('lists the other units in their usual order', () => {
+    expect(packageUnitOptions('guest', '')).toEqual(['event', 'hour', 'kg', 'item']);
+    expect(packageUnitOptions('event', 'hour')).toEqual(['guest', 'hour', 'kg', 'item']);
+  });
+
+  it('never drops the unit a package has selected', () => {
+    expect(packageUnitOptions('guest', 'guest')).toContain('guest');
+  });
+
+  it('shows a package saved with the inherited unit as the empty option', () => {
+    expect(packageOwnUnit('guest', 'guest')).toBe('');
+    expect(packageOwnUnit('event', 'event')).toBe('');
+  });
+
+  it('keeps a package’s own different unit', () => {
+    expect(packageOwnUnit('hour', 'guest')).toBe('hour');
+    expect(packageOwnUnit('guest', 'event')).toBe('guest');
+  });
+
+  it('treats a package with no unit as following its profile', () => {
+    expect(packageOwnUnit(null, 'guest')).toBe('');
+    expect(packageOwnUnit(undefined, 'event')).toBe('');
+    expect(packageOwnUnit('', 'kg')).toBe('');
   });
 });
 

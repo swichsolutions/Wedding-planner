@@ -68,11 +68,12 @@ public static class CatalogRules
         ["attire"] = new[] { "sale", "rental" },
         ["accessories"] = Array.Empty<string>(),
         ["beauty"] = new[] { "comesToYou" },
+        ["cars"] = Array.Empty<string>(),
         ["other"] = Array.Empty<string>(),
     };
 
     public static readonly string[] Settings = { "indoor", "outdoor", "both" };
-    public static readonly string[] VenueTypes = { "restaurant", "hall", "openAir", "winery", "hotel" };
+    public static readonly string[] VenueTypes = { "restaurant", "hall", "openAir", "winery", "hotel", "villa" };
     public static readonly string[] TravelPolicies = { "included", "extra", "none" };
 
     public const int MaxPackages = 5;

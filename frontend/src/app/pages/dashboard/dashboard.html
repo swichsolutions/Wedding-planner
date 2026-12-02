@@ -415,8 +415,8 @@
                         <div class="auth__field">
                           <label [for]="'d-pk-unit-' + i">{{ 'dash.packageUnit' | translate }}</label>
                           <select [id]="'d-pk-unit-' + i" formControlName="priceUnit">
-                            <option value="">{{ 'catalog.units.' + (form.controls.priceUnit.value || defaultUnit()) | translate }}</option>
-                            @for (u of priceUnits; track u) {
+                            <option value="">{{ 'catalog.units.' + packageDefaultUnit() | translate }}</option>
+                            @for (u of packageUnits(p); track u) {
                               <option [value]="u">{{ 'catalog.units.' + u | translate }}</option>
                             }
                           </select>

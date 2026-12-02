@@ -5,9 +5,9 @@
 export const img = (id: string, w: number): string =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 
-/** The 9 catalog groups — the catalog's navigation. */
-export type GroupKey = 'venues' | 'photo' | 'decor' | 'music' | 'cake' | 'attire' | 'accessories' | 'beauty' | 'other';
-export const GROUPS: GroupKey[] = ['venues', 'photo', 'decor', 'music', 'cake', 'attire', 'accessories', 'beauty', 'other'];
+/** The 10 catalog groups — the catalog's navigation (wedding cars added 2026-12-02). */
+export type GroupKey = 'venues' | 'photo' | 'decor' | 'music' | 'cake' | 'attire' | 'accessories' | 'beauty' | 'cars' | 'other';
+export const GROUPS: GroupKey[] = ['venues', 'photo', 'decor', 'music', 'cake', 'attire', 'accessories', 'beauty', 'cars', 'other'];
 
 export interface CategoryRef {
   slug: string;
@@ -25,6 +25,7 @@ export interface CityRef {
 export const CATEGORIES: CategoryRef[] = [
   { slug: 'darbazi', key: 'category.venue', group: 'venues', img: img('photo-1519167758481-83f550bb49b3', 600) },
   { slug: 'keiteringi', key: 'category.catering', group: 'venues' },
+  { slug: 'khelis-motseris-sivrtse', key: 'category.civilVenue', group: 'venues' },
   { slug: 'fotografi', key: 'category.photographer', group: 'photo', img: img('photo-1606216794074-735e91aa2c92', 600) },
   { slug: 'videografi', key: 'category.videographer', group: 'photo', img: img('photo-1492691527719-9d1e07e534b4', 600) },
   { slug: 'dekori', key: 'category.decor', group: 'decor', img: img('photo-1478146896981-b80fe463b330', 600) },
@@ -46,7 +47,9 @@ export const CATEGORIES: CategoryRef[] = [
   { slug: 'manikiuri', key: 'category.nails', group: 'beauty', img: img('photo-1632345031435-8727f6897d53', 600) },
   { slug: 'saloni', key: 'category.salon', group: 'beauty' },
   { slug: 'movla', key: 'category.care', group: 'beauty' },
-  { slug: 'transporti', key: 'category.transport', group: 'other', img: img('photo-1533473359331-0135ef1b58bf', 600) },
+  // transport became the wedding cars group's „მანქანა“ (2026-12-02); its slug stays, a live URL
+  { slug: 'transporti', key: 'category.transport', group: 'cars', img: img('photo-1533473359331-0135ef1b58bf', 600) },
+  { slug: 'manqanis-gaformeba', key: 'category.carDecor', group: 'cars' },
   { slug: 'bechduri-mosatsvevebi', key: 'category.printedInvitations', group: 'other' },
   { slug: 'koordinatori', key: 'category.coordinator', group: 'other' },
 ];
@@ -85,11 +88,13 @@ export const FEATURES: Record<GroupKey, string[]> = {
   attire: ['sale', 'rental'],
   accessories: [],
   beauty: ['comesToYou'],
+  cars: [],
   other: [],
 };
 
 export const SETTINGS = ['indoor', 'outdoor', 'both'];
-export const VENUE_TYPES = ['restaurant', 'hall', 'openAir', 'winery', 'hotel'];
+/** Mirrors CatalogRules.VenueTypes in the API, which drops any other value (villa added 2026-12-02). */
+export const VENUE_TYPES = ['restaurant', 'hall', 'openAir', 'winery', 'hotel', 'villa'];
 export const TRAVEL_POLICIES = ['included', 'extra', 'none'];
 /** Guest-capacity buckets for the venue filter (keys the API understands). */
 export const GUEST_BUCKETS = ['100', '200', '350', '350plus'];
@@ -98,7 +103,7 @@ export const GUEST_BUCKETS = ['100', '200', '350', '350plus'];
  * Each group's page address (2026-11-13): one segment, the group's Georgian name in Latin letters
  * with the letter table of the API's Slugs.cs, e.g. /foto-da-video (ფ is "f", as in the category
  * slugs fotografi and floristi). The catalog root stays /vendors and a category's page is /<its
- * slug>. Live URLs: never change one without a redirect. The API's sitemap lists the same nine
+ * slug>. Live URLs: never change one without a redirect. The API's sitemap lists the same ten
  * (SiteAddresses.cs): keep the two equal.
  */
 export const GROUP_SLUGS: Record<GroupKey, string> = {
@@ -110,6 +115,7 @@ export const GROUP_SLUGS: Record<GroupKey, string> = {
   attire: 'samosi',
   accessories: 'aqsesuarebi',
   beauty: 'silamaze-da-momzadeba',
+  cars: 'saqortsilo-manqanebi',
   other: 'skhva-momsakhurebebi',
 };
 
@@ -142,3 +148,18 @@ export const cityName = (slug: string): string =>
 /** Venues and catering price per guest, cakes per kilo, everyone else per event (API default too). */
 export const defaultUnit = (group: GroupKey | undefined): PriceUnit =>
   group === 'venues' ? 'guest' : group === 'cake' ? 'kg' : 'event';
+
+/**
+ * A package's unit as its form holds it. The dropdown's first, empty option stands for the unit
+ * the package takes from its profile (`inherited`), so a package saved with that same unit
+ * shows as the empty option, and its unit isn't listed a second time (2026-12-02).
+ */
+export const packageOwnUnit = (saved: string | null | undefined, inherited: string): string =>
+  saved && saved !== inherited ? saved : '';
+
+/**
+ * The units a package's dropdown lists after its empty option, which already names `inherited`.
+ * `own` (the package's current value) is always listed, so a selected unit never goes missing.
+ */
+export const packageUnitOptions = (inherited: string, own: string): PriceUnit[] =>
+  PRICE_UNITS.filter((u) => u !== inherited || u === own);

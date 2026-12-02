@@ -31,6 +31,8 @@ import {
   categoriesIn,
   defaultUnit,
   groupOf,
+  packageOwnUnit,
+  packageUnitOptions,
   stylesFor,
 } from '../../core/catalog';
 
@@ -239,6 +241,16 @@ export class Dashboard {
       this.ownRegion.set(r ?? '');
       // The own region can't also be an "also works in" region.
       if (r) this.servedRegions.update((list) => list.filter((x) => x !== r));
+    });
+    // A package whose own unit is now the profile's takes the empty option: it reads the same, and
+    // the unit is then listed once in its dropdown.
+    this.form.controls.priceUnit.valueChanges.subscribe((u) => {
+      const inherited = u || this.defaultUnit();
+      for (const pkg of this.packages.controls) {
+        const unit = pkg.controls['priceUnit'];
+        const own = packageOwnUnit(unit.value, inherited);
+        if (own !== unit.value) unit.setValue(own);
+      }
     });
 
     // Open a specific tab when navigated with ?tab= (e.g. the navbar notification bell → messages).
@@ -546,13 +558,25 @@ export class Dashboard {
     this.saved.set(false);
   }
 
+  /** The unit a package without its own takes: the profile's, else the group's default. */
+  protected packageDefaultUnit(): string {
+    return this.form.controls.priceUnit.value || this.defaultUnit();
+  }
+
+  /** The units a package's dropdown lists after its empty option (core/catalog.ts). */
+  protected packageUnits(pkg: FormGroup): string[] {
+    return packageUnitOptions(this.packageDefaultUnit(), pkg.controls['priceUnit'].value);
+  }
+
   protected addPackage(p?: VendorPackageEdit): void {
     if (this.packages.length >= this.maxPackages) return;
+    // a package saved with the profile's own unit shows as the empty option, as the profile's does
+    const unit = packageOwnUnit(p?.priceUnit, this.packageDefaultUnit());
     this.packages.push(
       this.fb.group({
         name: [p?.name ?? '', [Validators.required, Validators.maxLength(120)]],
         price: [p?.price ?? (null as number | null), [Validators.min(0)]],
-        priceUnit: [p?.priceUnit ?? ''],
+        priceUnit: [unit],
         included: [p?.included ?? '', [Validators.maxLength(1000)]],
         duration: [p?.duration ?? '', [Validators.maxLength(60)]],
       }),

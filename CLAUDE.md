@@ -377,7 +377,7 @@ The app is deliberately config-driven; a bare deploy fails in specific known way
 4. **Migrations do NOT auto-apply outside Development.** Run them explicitly on deploy
    (e.g. `dotnet ef database update` from WeddingPlanner.Infrastructure, or a migration bundle).
    Roles (Couple/Vendor/Admin) DO seed automatically on every startup, and so does the vendor
-   category list (`CategoryCatalog` — 8 groups, 27 categories; it needs the `CatalogAttributes`
+   category list (`CategoryCatalog` — 10 groups, 28 categories; it needs the `CatalogAttributes`
    migration applied first). **Back up the database before `SharedPlan`:** it moves every
    couple's organizer data from the user onto a shared plan and can't be rolled back (its
    `Down` refuses; restore the backup instead).

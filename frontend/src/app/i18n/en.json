@@ -66,9 +66,13 @@
             "t": "Beauty & prep",
             "d": "Salons, hair, makeup"
           },
+          "cars": {
+            "t": "Wedding cars",
+            "d": "Cars, car decoration"
+          },
           "other": {
             "t": "Other services",
-            "d": "Invitations, transport, coordinator"
+            "d": "Invitations, coordinator"
           },
           "all": {
             "t": "All categories",
@@ -297,9 +301,13 @@
           "name": "Beauty",
           "sub": "Makeup, hair stylists, nails"
         },
+        "cars": {
+          "name": "Wedding cars",
+          "sub": "Cars, car decoration"
+        },
         "other": {
           "name": "Other services",
-          "sub": "Transport, printed invitations, coordinator"
+          "sub": "Printed invitations, coordinator"
         }
       },
       "cta": "See the catalog"
@@ -608,6 +616,7 @@
   "category": {
     "venue": "Venue",
     "catering": "Catering",
+    "civilVenue": "Civil ceremony venue",
     "photographer": "Photographer",
     "videographer": "Videographer",
     "decor": "Decorator",
@@ -629,7 +638,8 @@
     "nails": "Nails",
     "salon": "Beauty salon",
     "care": "Care (spa, skincare)",
-    "transport": "Transport",
+    "transport": "Car",
+    "carDecor": "Car decoration",
     "printedInvitations": "Printed invitations",
     "accommodation": "Guest accommodation",
     "coordinator": "Day-of coordinator"
@@ -644,6 +654,7 @@
       "attire": "Attire",
       "accessories": "Accessories",
       "beauty": "Beauty & getting ready",
+      "cars": "Wedding cars",
       "other": "Other services"
     },
     "regions": {
@@ -709,7 +720,8 @@
       "hall": "Hall",
       "openAir": "Open-air",
       "winery": "Winery",
-      "hotel": "Hotel"
+      "hotel": "Hotel",
+      "villa": "Villa"
     },
     "travel": {
       "included": "Travel outside the city is included",
@@ -730,6 +742,7 @@
   },
   "categoryPlural": {
     "catering": "Wedding catering",
+    "civilVenue": "Civil ceremony venues",
     "rental": "Furniture & equipment rental",
     "tamada": "Tamadas",
     "host": "Wedding hosts",
@@ -755,7 +768,8 @@
     "dress": "Wedding dresses",
     "suit": "Groom’s suits",
     "rings": "Wedding rings & jewelry",
-    "transport": "Wedding transport"
+    "transport": "Wedding car hire",
+    "carDecor": "Wedding car decoration"
   },
   "landing": {
     "overline": "Wedding vendors",

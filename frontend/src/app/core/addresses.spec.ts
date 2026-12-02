@@ -31,9 +31,9 @@ describe('the catalog groups’ addresses', () => {
     expect(GROUP_SLUGS.photo).toBe('foto-da-video');
   });
 
-  it('are nine different ones, and none is a category’s', () => {
+  it('are ten different ones, and none is a category’s', () => {
     const slugs = GROUPS.map((g) => GROUP_SLUGS[g]);
-    expect(new Set(slugs).size).toBe(9);
+    expect(new Set(slugs).size).toBe(10);
     for (const s of slugs) expect(isCategory(s)).toBe(false);
   });
 
@@ -45,6 +45,22 @@ describe('the catalog groups’ addresses', () => {
     expect(groupBySlug('fotografi')).toBeUndefined();
     expect(groupBySlug(null)).toBeUndefined();
     expect(groupPath(null)).toBe('/vendors');
+  });
+
+  it('give wedding cars and car decoration their Georgian names in Latin letters', () => {
+    expect(GROUP_SLUGS.cars).toBe('saqortsilo-manqanebi');
+    expect(latin(ka.catalog.groups.cars)).toBe('saqortsilo-manqanebi');
+    expect(latin(ka.category.carDecor)).toBe('manqanis-gaformeba');
+    expect(categoryPath('manqanis-gaformeba')).toBe('/manqanis-gaformeba');
+    // the car category kept the address it had as transport: links to it stay good
+    expect(categoryPath('transporti')).toBe('/transporti');
+    expect(groupBySlug('saqortsilo-manqanebi')).toBe('cars');
+  });
+
+  it('give civil ceremony venues their Georgian name in Latin letters', () => {
+    expect(latin(ka.category.civilVenue)).toBe('khelis-motseris-sivrtse');
+    expect(isCategory('khelis-motseris-sivrtse')).toBe(true);
+    expect(categoryPath('khelis-motseris-sivrtse')).toBe('/khelis-motseris-sivrtse');
   });
 
   it('give a category its slug, and the whole catalog to a slug with no page', () => {
