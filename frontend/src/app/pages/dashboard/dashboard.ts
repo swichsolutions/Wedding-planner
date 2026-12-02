@@ -53,6 +53,9 @@ import { SiteBadge } from './site-badge/site-badge';
 
 type DashSection = 'overview' | 'profile' | 'photos' | 'messages';
 
+/** Photos a business profile can have (VendorPhotosController.MaxPhotos in the API). */
+const MAX_VENDOR_PHOTOS = 20;
+
 @Component({
   selector: 'app-dashboard',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder],
@@ -107,6 +110,11 @@ export class Dashboard {
   protected readonly uploading = signal(false);
   /** The message for photos that did not go up (a translation key), or null. */
   protected readonly uploadError = signal<string | null>(null);
+  /** How many a profile can have: the API's VendorPhotosController.MaxPhotos, change both together. */
+  protected readonly maxPhotos = MAX_VENDOR_PHOTOS;
+  protected readonly photosFull = computed(() => this.photos().length >= MAX_VENDOR_PHOTOS);
+  /** How many of the last picked photos were left out because they would go over the limit. */
+  protected readonly overLimit = signal(0);
 
   /** Photo order last confirmed by the server — what the grid reverts to if a reorder fails. */
   private lastSavedIds: number[] = [];
@@ -370,6 +378,11 @@ export class Dashboard {
     if (!files.length) return;
 
     this.uploadError.set(null);
+    // Only as many as still fit: the rest would each be shrunk and sent just to be refused.
+    const room = Math.max(0, MAX_VENDOR_PHOTOS - this.photos().length);
+    this.overLimit.set(Math.max(0, files.length - room));
+    files.splice(room);
+    if (!files.length) return;
     this.uploading.set(true);
     // Sequential (concatMap), not parallel: parallel uploads get their SortOrder
     // from response timing, shuffling files that were picked together.
@@ -384,7 +397,9 @@ export class Dashboard {
               this.lastSavedIds = [...this.lastSavedIds, p.id];
             }),
             catchError((err: unknown) => {
-              this.uploadError.set(photoErrorKey(err, 'dash.uploadError'));
+              // the API counts too (someone else may have added photos in another window meanwhile)
+              const full = err instanceof HttpErrorResponse && err.status === 400 && /limit/i.test(String(err.error ?? ''));
+              this.uploadError.set(full ? 'dash.photosFullError' : photoErrorKey(err, 'dash.uploadError'));
               return EMPTY; // keep uploading the remaining files
             }),
           ),
@@ -407,6 +422,9 @@ export class Dashboard {
       next: () => {
         this.photos.update((list) => list.filter((p) => p.id !== photo.id));
         this.lastSavedIds = this.lastSavedIds.filter((id) => id !== photo.id);
+        // there is room again: "N photos weren't uploaded" is no longer the news
+        this.overLimit.set(0);
+        this.uploadError.set(null);
       },
       error: () => this.toast.error('dash.deleteError'),
     });

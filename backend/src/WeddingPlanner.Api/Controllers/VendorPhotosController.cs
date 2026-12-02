@@ -15,6 +15,7 @@ namespace WeddingPlanner.Api.Controllers;
 [Authorize(Roles = Roles.Vendor + "," + Roles.Admin)]
 public class VendorPhotosController : ControllerBase
 {
+    /// <summary>The dashboard shows this limit and a count (MAX_VENDOR_PHOTOS in pages/dashboard/dashboard.ts): change both together.</summary>
     private const int MaxPhotos = 20;
     private const long MaxBytes = 8 * 1024 * 1024; // 8 MB
     private static readonly string[] AllowedTypes = { "image/jpeg", "image/png", "image/webp" };

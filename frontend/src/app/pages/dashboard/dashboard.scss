@@ -683,6 +683,27 @@
 // ---- photos ----
 .photos__add {
   cursor: pointer;
+
+  // full (20 photos) or uploading: it must look as off as it is
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// "12 / 20" beside the title, in the text face: a number, not a heading
+.photos__count {
+  margin-left: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  letter-spacing: 0;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+
+  &.is-full {
+    color: var(--ink-700);
+    font-weight: var(--fw-semibold, 600);
+  }
 }
 
 .photos__hint {

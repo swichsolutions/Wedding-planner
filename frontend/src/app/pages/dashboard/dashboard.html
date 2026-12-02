@@ -481,10 +481,14 @@
           @case ('photos') {
             <div class="panel">
               <div class="panel__head">
-                <h2 class="panel__title">{{ 'dash.photosTitle' | translate }}</h2>
+                <h2 class="panel__title">
+                  {{ 'dash.photosTitle' | translate }}
+                  <span class="photos__count" [class.is-full]="photosFull()">{{ 'dash.photoCount' | translate: { n: photos().length, max: maxPhotos } }}</span>
+                </h2>
                 <!-- A real button drives the hidden input — a label wrapping a
                      display:none input is unreachable by keyboard. -->
-                <button type="button" class="btn btn--primary photos__add" (click)="photoInput.click()">
+                <button type="button" class="btn btn--primary photos__add" (click)="photoInput.click()"
+                  [disabled]="photosFull() || uploading()" [attr.aria-describedby]="overLimit() ? 'photos-over' : photosFull() ? 'photos-full' : null">
                   {{ 'dash.addPhotos' | translate }}
                 </button>
                 <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
@@ -493,6 +497,8 @@
               <p class="photos__hint">{{ 'dash.photoHint' | translate }}</p>
               @if (uploading()) { <p class="photos__status" role="status">{{ 'dash.uploading' | translate }}</p> }
               @if (uploadError(); as problem) { <p class="cform__error" role="alert">{{ problem | translate }}</p> }
+              @if (overLimit(); as n) { <p id="photos-over" class="cform__error" role="alert">{{ 'dash.photosOverLimit' | translate: { n: n, max: maxPhotos } }}</p> }
+              @if (photosFull() && !uploading() && !overLimit()) { <p id="photos-full" class="photos__status">{{ 'dash.photosFull' | translate: { max: maxPhotos } }}</p> }
 
               @if (photos().length === 0) {
                 <p class="dash__empty">{{ 'dash.noPhotos' | translate }}</p>
