@@ -39,15 +39,25 @@ builder.Services
         options.Lockout.AllowedForNewUsers = true;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+        // "Confirm your e-mail" links are signed by a provider of their own: they live for days,
+        // the default provider's tokens (password reset) for an hour.
+        options.Tokens.EmailConfirmationTokenProvider = EmailConfirmTokenProvider.ProviderName;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders(); // password-reset tokens
+    .AddDefaultTokenProviders() // password-reset tokens
+    .AddTokenProvider<EmailConfirmTokenProvider>(EmailConfirmTokenProvider.ProviderName);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<WeddingPlanner.Api.Planning.CoupleScope>();
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o =>
     o.TokenLifespan = PasswordResetEmail.LinkLifetime);
+builder.Services.Configure<EmailConfirmTokenProviderOptions>(o =>
+{
+    o.Name = EmailConfirmTokenProvider.ProviderName;
+    o.TokenLifespan = EmailConfirmation.LinkLifetime;
+});
+builder.Services.AddScoped<EmailConfirmation>();
 // The key ring that signs reset tokens lives in the database: on local disk it would vanish
 // with every restart (Render's free tier sleeps), killing links already sent.
 builder.Services.AddDataProtection()

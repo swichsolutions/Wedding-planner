@@ -7,6 +7,8 @@ import { Meta, Title } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { EmailReminder } from '../../components/email-reminder/email-reminder';
+
 import { AccountInfo, AccountService } from '../../core/account.service';
 import { AuthService } from '../../core/auth.service';
 import {
@@ -23,7 +25,7 @@ import {
  */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, EmailReminder],
   templateUrl: './account.html',
   styleUrl: './account.scss',
   host: { class: 'theme-brand' },

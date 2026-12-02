@@ -140,6 +140,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/reset-password').then((m) => m.ResetPassword),
   },
   {
+    // Target of the "confirm your e-mail" link sent at sign-up (?uid=&token=).
+    path: 'confirm-email',
+    loadComponent: () => import('./pages/auth/confirm-email').then((m) => m.ConfirmEmail),
+  },
+  {
     // The old quick sign-up: sign-up is one page now (account first). Old links keep their
     // returnUrl.
     path: 'join',

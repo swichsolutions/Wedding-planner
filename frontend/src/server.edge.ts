@@ -44,7 +44,7 @@ export function storedPageState(renderedAt: string | null, now: number): 'fresh'
 }
 
 /** Pages that must stay per-visitor or fresh: personal invitation links and one-time token links. */
-const NEVER_CACHED = [/^\/w(\/|$)/, /^\/partner(\/|$)/, /^\/join(\/|$)/, /^\/reset-password(\/|$)/];
+const NEVER_CACHED = [/^\/w(\/|$)/, /^\/partner(\/|$)/, /^\/join(\/|$)/, /^\/reset-password(\/|$)/, /^\/confirm-email(\/|$)/];
 
 /**
  * The query parameters a page can read (grep the app for queryParamMap): the catalog's filters,

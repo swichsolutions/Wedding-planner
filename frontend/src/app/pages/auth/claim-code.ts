@@ -223,7 +223,7 @@ export class ClaimCode implements OnDestroy {
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         if (err.status === 404) this.showResult('invalid'); // used or expired meanwhile
-        else this.error.set(err.status === 429 ? 'pwReset.tooMany' : 'auth.registerError');
+        else this.error.set(err.status === 429 ? 'pwReset.tooMany' : err.status === 409 ? 'signup.emailTaken' : 'auth.registerError');
       },
     });
   }

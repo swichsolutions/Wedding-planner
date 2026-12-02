@@ -4,7 +4,9 @@ namespace WeddingPlanner.Api.Dtos;
 
 /// <summary>Account overview for the signed-in user (any role). HasPassword is false for
 /// external-only accounts created via Google sign-in (no local password set yet).</summary>
-public record AccountDto(string Email, string? DisplayName, string[] Roles, bool HasPassword, bool NewsOptIn);
+/// <param name="EmailPending">Asked to confirm the address and has not yet (EmailConfirmation.Pending): the reminder shows.</param>
+public record AccountDto(
+    string Email, string? DisplayName, string[] Roles, bool HasPassword, bool NewsOptIn, bool EmailConfirmed, bool EmailPending);
 
 /// <summary>The account page's "news by e-mail" switch.</summary>
 public class NewsOptInDto

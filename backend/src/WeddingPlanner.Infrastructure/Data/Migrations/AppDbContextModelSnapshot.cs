@@ -1848,6 +1848,9 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("MustConfirmEmail")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("NewsConsentAt")
                         .HasColumnType("timestamp with time zone");
 

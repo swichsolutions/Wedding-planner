@@ -19,6 +19,8 @@ export interface AdminVendor {
   photoCount: number;
   /** The owner account's email, when there is one. */
   ownerEmail?: string | null;
+  /** The owner was asked to confirm their e-mail and has not yet. */
+  ownerEmailPending?: boolean;
   /** When the open one-time code stops working; null when none is open. */
   claimCodeExpiresAt?: string | null;
 }
@@ -91,8 +93,12 @@ export class AdminService {
     return this.http.post<void>(`${this.base}/api/admin/claims/${id}/reject`, {});
   }
 
-  approve(id: number): Observable<void> {
-    return this.http.post<void>(`${this.base}/api/admin/vendors/${id}/approve`, {});
+  /**
+   * Publishes a profile. 409 `no_city` when it has no city, 409 `email_unconfirmed` when its owner
+   * has not confirmed their e-mail: `force` publishes that one anyway.
+   */
+  approve(id: number, force = false): Observable<void> {
+    return this.http.post<void>(`${this.base}/api/admin/vendors/${id}/approve${force ? '?force=true' : ''}`, {});
   }
 
   /** A new one-time code for a profile nobody owns; replaces any open one. 409 when it has an owner. */

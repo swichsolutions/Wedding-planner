@@ -12,6 +12,8 @@ import {
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+
+import { EmailReminder } from '../../components/email-reminder/email-reminder';
 import { EMPTY, catchError, concatMap, finalize, from, switchMap, tap } from 'rxjs';
 
 import { focusFirstInvalid } from '../../core/forms';
@@ -52,7 +54,7 @@ type DashSection = 'overview' | 'profile' | 'photos' | 'messages';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   host: { class: 'theme-brand' },

@@ -138,4 +138,6 @@ public record AdminVendorDto(
     /// <summary>The owner account's email, so the admin sees who took the profile.</summary>
     string? OwnerEmail = null,
     /// <summary>When the open one-time code stops working; null when there is none.</summary>
-    DateTimeOffset? ClaimCodeExpiresAt = null);
+    DateTimeOffset? ClaimCodeExpiresAt = null,
+    /// <summary>The owner was asked to confirm their e-mail and has not yet (EmailConfirmation.Pending).</summary>
+    bool OwnerEmailPending = false);

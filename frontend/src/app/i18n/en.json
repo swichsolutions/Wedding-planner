@@ -985,6 +985,10 @@
     "saveError": "That action didn't go through. Try again.",
     "approve": "Approve",
     "approveNoCity": "Add a city first: a profile can't go public without one.",
+    "ownerEmailPending": "E-mail not confirmed",
+    "approveUnconfirmedTitle": "E-mail not confirmed",
+    "approveUnconfirmedBody": "This business's owner has not confirmed their e-mail yet. Publish the profile anyway?",
+    "approveAnyway": "Publish anyway",
     "delete": "Delete",
     "deleteTitle": "Delete this vendor?",
     "deleteBody": "The profile, photos, packages, reviews and messages are deleted for good. This can't be undone.",
@@ -2579,5 +2583,25 @@
   "photoFile": {
     "type": "This file is not a photo. Use JPG, PNG or WebP.",
     "tooBig": "The photo is too large and could not be made smaller. Try another file."
+  },
+  "emailConfirm": {
+    "title": "Confirm your e-mail",
+    "body": "We sent a link to {{email}}. Open the mail and press the button.",
+    "vendorNote": "We publish your profile once the e-mail is confirmed.",
+    "resend": "Send the link again",
+    "sent": "Sent. Check your inbox, and the spam folder too.",
+    "tooSoon": "We sent a mail just now. Try again in a minute.",
+    "error": "The mail couldn't be sent. Try again later.",
+    "pageTitle": "Confirm your e-mail",
+    "checking": "Confirming your e-mail…",
+    "doneTitle": "E-mail confirmed",
+    "doneBody": "Thank you! Your address is confirmed.",
+    "continue": "Continue",
+    "invalidTitle": "This link no longer works",
+    "invalidBody": "A link works for 7 days and stops working when the password changes. Sign in and ask for a new one.",
+    "invalidBodySignedIn": "A link works for 7 days and stops working when the password changes. We can send you a new one.",
+    "failedTitle": "We couldn't check it",
+    "failedBody": "It may be a connection problem. The link still works: try again.",
+    "tryAgain": "Try again"
   }
 }

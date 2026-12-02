@@ -22,6 +22,9 @@ public class RegisterVendorDto
 
     /// <summary>The required "I agree to the terms and the privacy policy" box: the forms don't send without it.</summary>
     public bool AcceptTerms { get; set; }
+
+    /// <summary>Language of the "confirm your e-mail" mail: "ka" (default) or "en".</summary>
+    [MaxLength(5)] public string? Lang { get; set; }
 }
 
 public class RegisterCoupleDto
@@ -45,6 +48,9 @@ public class RegisterCoupleDto
 
     /// <summary>The required "I agree to the terms and the privacy policy" box: the forms don't send without it.</summary>
     public bool AcceptTerms { get; set; }
+
+    /// <summary>Language of the "confirm your e-mail" mail: "ka" (default) or "en".</summary>
+    [MaxLength(5)] public string? Lang { get; set; }
 }
 
 /// <summary>Start the plan over (PUT /api/plan/restart) — same shape as registration minus
@@ -93,3 +99,17 @@ public class ResetPasswordDto
 
 /// <summary>IsNew: a first Google sign-in just created the account (the client shows the start form).</summary>
 public record AuthResponseDto(string Token, string Email, string[] Roles, int? VendorId, bool IsNew = false);
+
+public class ConfirmEmailDto
+{
+    [Required, MaxLength(64)] public string UserId { get; set; } = string.Empty;
+
+    /// <summary>The token from the emailed link, still base64url-encoded.</summary>
+    [Required, MaxLength(2048)] public string Token { get; set; } = string.Empty;
+}
+
+public class SendConfirmEmailDto
+{
+    /// <summary>Language of the mail: "ka" (default) or "en".</summary>
+    [MaxLength(5)] public string? Lang { get; set; }
+}

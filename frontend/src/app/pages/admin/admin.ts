@@ -157,8 +157,8 @@ export class Admin {
     this.load();
   }
 
-  protected approve(id: number): void {
-    this.admin.approve(id).subscribe({
+  protected approve(id: number, force = false): void {
+    this.admin.approve(id, force).subscribe({
       next: () => {
         if (this.pendingOnly()) {
           this.vendors.update((list) => list.filter((v) => v.id !== id));
@@ -168,9 +168,23 @@ export class Admin {
           );
         }
       },
-      error: (err: { status?: number }) =>
-        this.toast.error(err.status === 409 ? 'adminPage.approveNoCity' : 'adminPage.saveError'),
+      error: (err: { status?: number; error?: { code?: string } }) => {
+        // The owner has not confirmed their e-mail: the admin decides (they may know the business).
+        if (err.status === 409 && err.error?.code === 'email_unconfirmed') void this.approveUnconfirmed(id);
+        else this.toast.error(err.status === 409 ? 'adminPage.approveNoCity' : 'adminPage.saveError');
+      },
     });
+  }
+
+  private async approveUnconfirmed(id: number): Promise<void> {
+    const v = this.vendors().find((x) => x.id === id);
+    const ok = await this.confirm.confirm({
+      title: 'adminPage.approveUnconfirmedTitle',
+      detail: v ? `${v.name}${v.ownerEmail ? ' · ' + v.ownerEmail : ''}` : undefined,
+      body: 'adminPage.approveUnconfirmedBody',
+      confirmLabel: 'adminPage.approveAnyway',
+    });
+    if (ok) this.approve(id, true);
   }
 
   protected toggleFeature(id: number): void {

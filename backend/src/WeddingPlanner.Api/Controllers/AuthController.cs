@@ -22,13 +22,16 @@ public class AuthController : ControllerBase
     private readonly AppDbContext _db;
     private readonly TokenService _tokens;
     private readonly IConfiguration _config;
+    private readonly EmailConfirmation _confirmation;
 
-    public AuthController(UserManager<AppUser> users, AppDbContext db, TokenService tokens, IConfiguration config)
+    public AuthController(
+        UserManager<AppUser> users, AppDbContext db, TokenService tokens, IConfiguration config, EmailConfirmation confirmation)
     {
         _users = users;
         _db = db;
         _tokens = tokens;
         _config = config;
+        _confirmation = confirmation;
     }
 
     /// <summary>Vendor self-registration. Creates an unapproved Vendor + a Vendor-role user.</summary>
@@ -92,6 +95,7 @@ public class AuthController : ControllerBase
             VendorId = vendor.Id,
             NewsConsentAt = dto.NewsOptIn ? DateTimeOffset.UtcNow : null,
             TermsAcceptedAt = dto.AcceptTerms ? DateTimeOffset.UtcNow : null,
+            MustConfirmEmail = true,
         };
         IdentityResult created;
         try
@@ -109,6 +113,7 @@ public class AuthController : ControllerBase
 
         await _users.AddToRoleAsync(user, Roles.Vendor);
         await tx.CommitAsync();
+        await _confirmation.SendAsync(user, dto.Lang);
         var roles = await _users.GetRolesAsync(user);
         return Ok(new AuthResponseDto(_tokens.Create(user, roles), user.Email!, roles.ToArray(), user.VendorId));
     }
@@ -146,6 +151,7 @@ public class AuthController : ControllerBase
             VendorId = vendor.Id,
             NewsConsentAt = dto.NewsOptIn ? DateTimeOffset.UtcNow : null,
             TermsAcceptedAt = dto.AcceptTerms ? DateTimeOffset.UtcNow : null,
+            MustConfirmEmail = true,
         };
         IdentityResult created;
         try
@@ -161,6 +167,7 @@ public class AuthController : ControllerBase
 
         await _users.AddToRoleAsync(user, Roles.Vendor);
         await tx.CommitAsync();
+        await _confirmation.SendAsync(user, dto.Lang);
 
         var roles = await _users.GetRolesAsync(user);
         return Ok(new AuthResponseDto(_tokens.Create(user, roles), user.Email!, roles.ToArray(), user.VendorId));
@@ -202,6 +209,7 @@ public class AuthController : ControllerBase
             DisplayName = dto.FirstName?.Trim(),
             NewsConsentAt = dto.NewsOptIn ? DateTimeOffset.UtcNow : null,
             TermsAcceptedAt = dto.AcceptTerms ? DateTimeOffset.UtcNow : null,
+            MustConfirmEmail = true,
         };
         IdentityResult created;
         try
@@ -235,6 +243,7 @@ public class AuthController : ControllerBase
             .ToList();
         _db.Couples.Add(plan);
         await _db.SaveChangesAsync();
+        await _confirmation.SendAsync(user, dto.Lang);
 
         var roles = await _users.GetRolesAsync(user);
         return Ok(new AuthResponseDto(_tokens.Create(user, roles), user.Email!, roles.ToArray(), user.VendorId));

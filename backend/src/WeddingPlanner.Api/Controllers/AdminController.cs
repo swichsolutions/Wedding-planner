@@ -31,7 +31,9 @@ public class AdminController : ControllerBase
     /// <summary>
     /// The e-mails of the accounts of one role (Vendor or Couple) that agreed to news by e-mail,
     /// oldest consent first: the admin downloads it as a list for a mailing tool. Nothing is
-    /// sent from here. An account that switched news off is not in the next list.
+    /// sent from here. An account that switched news off is not in the next list, and neither is
+    /// one still asked to confirm its address (EmailConfirmation.Pending): whoever ticked the box
+    /// may not be the address's owner. Accounts from before confirmation existed stay in.
     /// </summary>
     [HttpGet("news-emails")]
     public async Task<ActionResult<IEnumerable<NewsEmailDto>>> NewsEmails([FromQuery] string? role)
@@ -43,6 +45,7 @@ public class AdminController : ControllerBase
             join ur in _db.UserRoles on u.Id equals ur.UserId
             join r in _db.Roles on ur.RoleId equals r.Id
             where r.Name == role && u.NewsConsentAt != null && u.Email != null
+                && (!u.MustConfirmEmail || u.EmailConfirmed)
             orderby u.NewsConsentAt
             select new NewsEmailDto(u.Email!, u.DisplayName, u.NewsConsentAt!.Value)).ToListAsync();
         return Ok(rows);
@@ -64,7 +67,8 @@ public class AdminController : ControllerBase
                 _db.Users.Any(u => u.VendorId == v.Id),
                 v.Photos.Count,
                 _db.Users.Where(u => u.VendorId == v.Id).Select(u => u.Email).FirstOrDefault(),
-                v.ClaimCodeExpiresAt > DateTimeOffset.UtcNow ? v.ClaimCodeExpiresAt : null))
+                v.ClaimCodeExpiresAt > DateTimeOffset.UtcNow ? v.ClaimCodeExpiresAt : null,
+                _db.Users.Any(u => u.VendorId == v.Id && u.MustConfirmEmail && !u.EmailConfirmed)))
             .ToListAsync();
 
         return Ok(vendors);
@@ -158,13 +162,20 @@ public class AdminController : ControllerBase
             v.CreatedAt, v.Slug, v.CitySlug, false, 0));
     }
 
+    /// <summary>
+    /// Publishes a profile. When its owner has not confirmed their e-mail yet the answer is 409
+    /// <c>email_unconfirmed</c>: the admin panel then asks, and <paramref name="force"/> publishes
+    /// anyway (the admin may know the business by phone, or its mail may sit in spam).
+    /// </summary>
     [HttpPost("vendors/{id:int}/approve")]
-    public async Task<IActionResult> Approve(int id)
+    public async Task<IActionResult> Approve(int id, [FromQuery] bool force = false)
     {
         var v = await _db.Vendors.FindAsync(id);
         if (v is null) return NotFound();
         // Self-registration doesn't ask for a city; public pages and URLs can't do without one.
         if (string.IsNullOrWhiteSpace(v.City)) return Conflict(new { code = "no_city" });
+        if (!force && await _db.Users.AnyAsync(u => u.VendorId == id && u.MustConfirmEmail && !u.EmailConfirmed))
+            return Conflict(new { code = "email_unconfirmed" });
         v.IsApproved = true;
         await _db.SaveChangesAsync();
         _indexNow.Vendor(v.Id); // a new page, and new entries on its catalog pages

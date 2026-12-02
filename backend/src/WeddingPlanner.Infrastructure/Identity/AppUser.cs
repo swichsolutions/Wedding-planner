@@ -24,4 +24,12 @@ public class AppUser : IdentityUser
     /// Google sign-in, which has no form.
     /// </summary>
     public DateTimeOffset? TermsAcceptedAt { get; set; }
+
+    /// <summary>
+    /// The account was sent a "confirm your e-mail" link at sign-up (password sign-ups since
+    /// 2026-12-02). With <c>EmailConfirmed</c> false it is "pending": left out of the news list, and
+    /// flagged to the admin before its business profile is published. False for accounts made
+    /// before that (never asked, so never pending) and for Google sign-ins (confirmed by Google).
+    /// </summary>
+    public bool MustConfirmEmail { get; set; }
 }

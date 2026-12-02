@@ -1,4 +1,8 @@
 <section class="dash container">
+  @if (!adminMode) {
+    <!-- the owner's own reminder; an admin editing someone's profile has nothing to confirm here -->
+    <app-email-reminder [vendor]="true" />
+  }
   @if (claim(); as c) {
     <!-- A3 takeover: the account waits for an admin to link it to the admin-added profile -->
     <div class="dash__claim" role="status">

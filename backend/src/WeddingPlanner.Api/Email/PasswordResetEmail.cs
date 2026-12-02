@@ -58,7 +58,7 @@ public static class PasswordResetEmail
                     </p>
                     <p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#585454;">{h(c.Validity)}</p>
                     <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#585454;">{h(c.Ignore)}</p>
-                    <p style="margin:0;font-size:13px;line-height:1.5;color:#6d6868;word-break:break-all;">{h(c.Fallback)}<br><a href="{h(link)}" style="color:#302B2D;">{h(link)}</a></p>
+                    <p style="margin:0;font-size:13px;line-height:1.5;color:#6d6868;">{h(c.Fallback)}<br><a href="{h(link)}" style="color:#302B2D;word-break:break-all;">{h(link)}</a></p>
                   </td></tr>
                 </table>
               </td></tr></table>

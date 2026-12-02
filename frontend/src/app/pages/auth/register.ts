@@ -216,7 +216,7 @@ export class Register {
         next: () => this.router.navigateByUrl('/dashboard'),
         error: (err: HttpErrorResponse) => {
           // 429 is the rate limit: "this email may be taken" would send them off to change it.
-          this.error.set(err.status === 429 ? 'pwReset.tooMany' : 'auth.registerError');
+          this.error.set(err.status === 429 ? 'pwReset.tooMany' : err.status === 409 ? 'signup.emailTaken' : 'auth.registerError');
           this.loading.set(false);
         },
       });

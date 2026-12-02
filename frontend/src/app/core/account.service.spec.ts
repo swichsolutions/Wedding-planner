@@ -38,6 +38,8 @@ describe('AccountService', () => {
       roles: ['Couple'],
       hasPassword: true,
       newsOptIn: false,
+      emailConfirmed: true,
+      emailPending: false,
     };
     let result: AccountInfo | undefined;
     service.getAccount().subscribe((r) => (result = r));

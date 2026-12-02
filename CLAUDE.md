@@ -188,6 +188,16 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   a mailing tool; the site itself sends no marketing mail, and marketing goes only to that list.
   A new way to create an account must offer both boxes. Google sign-in has neither: such an
   account has no recorded acceptance and no news consent (it can switch news on in `/account`).
+- **E-mail confirmation (2026-12-02, the light kind, Beka's choice over a wall):** a password
+  sign-up works at once and is mailed a link (`/confirm-email?uid=&token=`, 7 days;
+  `Auth/EmailConfirmation.cs`). Until it is opened the account is "pending"
+  (`AppUser.MustConfirmEmail` and not `EmailConfirmed`), and that matters in two places only: its
+  address is left out of the admin's news .csv, and publishing its business profile asks the admin
+  first ("publish anyway" exists: the admin may know the business, or our mail sits in spam).
+  `components/email-reminder` shows on `/planning`, `/dashboard` and `/account`, never on `/`.
+  Accounts from before were never asked and are never pending; Google sign-ins are confirmed by
+  Google. A new way to create a password account sets `MustConfirmEmail` and sends the mail.
+  Don't make it a wall without asking: sign-ups are still being won one phone call at a time.
 - **Putting a page on the theme:** add `host: { class: 'theme-brand' }` to the page component
   (see `pages/home/home.ts`). Style it with the v2 tokens the theme re-points: `--paper`,
   `--paper-deep`, `--ink`, `--spruce`, `--color-action`, `--font-display`, `--font-body`. The
@@ -379,7 +389,7 @@ The app is deliberately config-driven; a bare deploy fails in specific known way
    backend config and the frontend environment for Google sign-in (omitting it just
    hides the button — password auth still works).
 8. **Email (`Email:Smtp:Host/Port/Username/Password` + `Email:From`)** for "forgot
-   password" and the `/contact` inquiry form — without it the API delivers nothing (it only
+   password", the "confirm your e-mail" mail every password sign-up gets, and the `/contact` inquiry form — without it the API delivers nothing (it only
    logs a warning), and the contact form tells the visitor it could not send. Inquiries are
    mailed to `Email:ContactTo` (default `info@weddingplanner.ge`) and stored nowhere, so that
    mailbox must exist and be read. Any SMTP

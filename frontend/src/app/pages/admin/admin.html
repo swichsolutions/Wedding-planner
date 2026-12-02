@@ -205,6 +205,9 @@
               <span class="admin__badge admin__badge--plain">{{ 'adminPage.noOwner' | translate }}</span>
             } @else if (v.ownerEmail) {
               <span class="admin__badge admin__badge--plain">{{ 'adminPage.owner' | translate }} {{ v.ownerEmail }}</span>
+              @if (v.ownerEmailPending) {
+                <span class="admin__badge">{{ 'adminPage.ownerEmailPending' | translate }}</span>
+              }
             }
             @if (!v.hasOwner && v.claimCodeExpiresAt) {
               <span class="admin__badge">{{ 'adminPage.codeOpen' | translate: { date: formatDate(v.claimCodeExpiresAt) } }}</span>

@@ -281,15 +281,23 @@ export class AuthService {
     return this.http.get<ClaimCodeInfo>(`${this.base}/api/auth/vendor-code/${encodeURIComponent(code)}`);
   }
 
+  /**
+   * The language of the "confirm your e-mail" mail a sign-up sends: the page's own. Read from the
+   * document, not LanguageService, which imports this file.
+   */
+  private mailLang(): string {
+    return typeof document === 'undefined' ? 'ka' : document.documentElement.lang || 'ka';
+  }
+
   registerVendor(payload: RegisterVendorPayload): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.base}/api/auth/register/vendor`, payload)
+      .post<AuthResponse>(`${this.base}/api/auth/register/vendor`, { ...payload, lang: this.mailLang() })
       .pipe(tap((r) => this.store(r)));
   }
 
   registerCouple(payload: RegisterCouplePayload): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${this.base}/api/auth/register/couple`, payload)
+      .post<AuthResponse>(`${this.base}/api/auth/register/couple`, { ...payload, lang: this.mailLang() })
       .pipe(
         tap((r) => {
           this.store(r);

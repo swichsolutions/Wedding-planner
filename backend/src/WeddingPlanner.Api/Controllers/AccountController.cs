@@ -36,7 +36,7 @@ public class AccountController : ControllerBase
         var roles = await _users.GetRolesAsync(user);
         var hasPassword = await _users.HasPasswordAsync(user);
         return Ok(new AccountDto(user.Email ?? string.Empty, user.DisplayName, roles.ToArray(), hasPassword,
-            user.NewsConsentAt is not null));
+            user.NewsConsentAt is not null, user.EmailConfirmed, EmailConfirmation.Pending(user)));
     }
 
     /// <summary>

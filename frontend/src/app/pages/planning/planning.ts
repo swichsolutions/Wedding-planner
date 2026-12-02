@@ -5,6 +5,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+
+import { EmailReminder } from '../../components/email-reminder/email-reminder';
 import { catchError, of } from 'rxjs';
 
 import { AuthService } from '../../core/auth.service';
@@ -30,7 +32,7 @@ interface TipCard {
 
 @Component({
   selector: 'app-planning',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, CoupleOverview],
+  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, CoupleOverview, EmailReminder],
   templateUrl: './planning.html',
   styleUrl: './planning.scss',
   host: { class: 'theme-brand' },

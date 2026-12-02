@@ -1,6 +1,7 @@
 @if (isCouple()) {
   <!-- ============ organizer (logged-in couple): the overview (B7) ============ -->
   <section class="planning container">
+    <app-email-reminder />
     <app-couple-overview [couple]="couple()" [reload]="reloadTick()" (restart)="confirmRestart($event)" />
   </section>
 
