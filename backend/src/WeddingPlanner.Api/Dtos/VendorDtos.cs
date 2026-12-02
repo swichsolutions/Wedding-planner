@@ -63,4 +63,6 @@ public record VendorDto(
     /// </summary>
     bool AcceptsMessages,
     /// <summary>Profile only (null in lists): the venue's floor plan image, when it has one.</summary>
-    string? FloorPlanUrl);
+    string? FloorPlanUrl,
+    /// <summary>Profile only (null in lists): links to the business's videos, canonical (VideoLinks).</summary>
+    string[]? VideoLinks = null);

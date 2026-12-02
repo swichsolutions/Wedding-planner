@@ -90,6 +90,7 @@ public class AppDbContext : IdentityDbContext<AppUser>, IDataProtectionKeyContex
             e.Property(x => x.AlsoOffers).HasDefaultValueSql("'{}'::text[]");
             e.Property(x => x.Styles).HasDefaultValueSql("'{}'::text[]");
             e.Property(x => x.Features).HasDefaultValueSql("'{}'::text[]");
+            e.Property(x => x.VideoLinks).HasDefaultValueSql("'{}'::text[]");
             e.HasIndex(x => x.Region);
 
             // Slug must be unique within a category+city (drives the SEO URL).

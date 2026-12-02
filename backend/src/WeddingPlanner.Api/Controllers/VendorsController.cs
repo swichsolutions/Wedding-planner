@@ -409,5 +409,6 @@ public class VendorsController : ControllerBase
                 p.Included, p.Duration))
             .ToArray(),
         acceptsMessages,
-        v.FloorPlanUrl);
+        v.FloorPlanUrl,
+        v.VideoLinks.ToArray());
 }

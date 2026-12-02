@@ -71,6 +71,8 @@ export interface Vendor {
   packages: VendorPackage[];
   /** Profile only: false for an admin-added profile nobody manages yet (no message form). */
   acceptsMessages: boolean;
+  /** Profile only: links to the business's videos on YouTube or Instagram (core/video-links.ts). */
+  videoLinks?: string[] | null;
 }
 
 /** Catalog filters — mirrored to URL query params, so every view is shareable. */

@@ -75,7 +75,7 @@
             [attr.aria-selected]="activeSection() === 'photos'"
             [attr.tabindex]="activeSection() === 'photos' ? 0 : -1"
             [class.is-active]="activeSection() === 'photos'" (click)="setSection('photos')">
-            <span>{{ 'dash.photosTitle' | translate }}</span>
+            <span>{{ 'dash.mediaTitle' | translate }}</span>
             @if (photos().length) { <span class="dash-nav__count">{{ photos().length }}</span> }
           </button>
           @if (!adminMode) {
@@ -545,6 +545,42 @@
                 </ul>
               }
             </div>
+
+            <!-- videos: links to what the business already has on YouTube or Instagram; saved on
+                 their own, like the photos above (which save as they are picked) -->
+            <form class="panel dash__videos" (submit)="$event.preventDefault(); saveVideos()" novalidate>
+              <h2 class="panel__title">{{ 'dash.videosTitle' | translate }}</h2>
+              <p class="photos__hint">{{ 'dash.videosHint' | translate }}</p>
+              <p class="photos__hint">{{ 'dash.videosPublic' | translate }}</p>
+              @for (c of videos.controls; track c; let i = $index) {
+                <div class="dash__video">
+                  <div class="auth__field">
+                    <label [for]="'d-video-' + i">{{ 'dash.videoLink' | translate }} {{ i + 1 }}</label>
+                    <input [id]="'d-video-' + i" type="url" inputmode="url" [formControl]="c" maxlength="300"
+                      placeholder="https://youtube.com/watch?v=…" spellcheck="false" autocomplete="off"
+                      (input)="videosSaved.set(false)"
+                      [class.is-invalid]="c.touched && c.invalid"
+                      [attr.aria-invalid]="c.touched && c.invalid ? 'true' : null"
+                      [attr.aria-describedby]="c.touched && c.invalid ? 'd-video-err-' + i : null" />
+                    @if (c.touched && c.invalid) {
+                      <span [id]="'d-video-err-' + i" class="auth__err" role="alert">{{ (c.hasError('unavailable') ? 'dash.videoUnavailable' : 'dash.videoInvalid') | translate }}</span>
+                    }
+                  </div>
+                  <button type="button" class="dash__link dash__link--danger" (click)="removeVideo(i)">
+                    {{ 'dash.videoRemove' | translate }}
+                  </button>
+                </div>
+              }
+              @if (videos.length < maxVideos) {
+                <button type="button" class="btn btn--ghost" (click)="addVideo()">{{ 'dash.videoAdd' | translate }}</button>
+              }
+              <div class="dash__save-row">
+                <button class="btn btn--primary" type="submit" [disabled]="videosSaving()">{{ 'dash.save' | translate }}</button>
+                @if (videosSaved()) {
+                  <span class="dash__saved" role="status">{{ 'dash.saved' | translate }}</span>
+                }
+              </div>
+            </form>
           }
 
           <!-- ---------- MESSAGES ---------- -->

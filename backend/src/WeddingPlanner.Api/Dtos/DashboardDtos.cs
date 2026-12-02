@@ -39,6 +39,16 @@ public class VendorEditDto
 }
 
 /// <summary>
+/// The profile's video links, saved on their own from the dashboard's photos and videos tab: the
+/// full list (replaces what's saved), YouTube or Instagram. A line that is not such a link
+/// fails the save.
+/// </summary>
+public class VideoLinksDto
+{
+    [MaxLength(12)] public List<string>? Links { get; set; }
+}
+
+/// <summary>
 /// A profile for a vendor account that has none (POST /api/vendor/me): the same three answers
 /// as vendor registration, under the same names.
 /// </summary>
@@ -94,7 +104,9 @@ public record VendorDashboardDto(
     string? BookingLeadTime,
     VendorPackageEditDto[] Packages,
     /// <summary>The venue's floor plan image, if one was uploaded (venues only).</summary>
-    string? FloorPlanUrl);
+    string? FloorPlanUrl,
+    /// <summary>The profile's video links, canonical (VideoLinks).</summary>
+    string[] VideoLinks);
 
 public record VendorFloorPlanDto(string? FloorPlanUrl);
 

@@ -536,6 +536,38 @@
   color: var(--ink-500);
 }
 
+// the videos panel, under the photos
+.dash__videos {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+
+  > .btn--ghost {
+    justify-self: start;
+  }
+
+  // two short notes that read as one block: what to paste, and that the video must be public
+  .photos__hint {
+    margin: 0;
+  }
+
+  .photos__hint + .photos__hint {
+    margin-top: calc(var(--space-2) - var(--space-4));
+    margin-bottom: var(--space-2);
+  }
+}
+
+// one video link: the field, and "remove" under it
+.dash__video {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+
+  .auth__field {
+    width: 100%;
+  }
+}
+
 .dash__package {
   display: grid;
   gap: var(--space-3);

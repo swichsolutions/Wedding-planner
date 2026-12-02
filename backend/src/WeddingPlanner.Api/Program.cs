@@ -58,6 +58,13 @@ builder.Services.Configure<EmailConfirmTokenProviderOptions>(o =>
     o.TokenLifespan = EmailConfirmation.LinkLifetime;
 });
 builder.Services.AddScoped<EmailConfirmation>();
+// Asks YouTube whether a newly saved video link can be played on another site (VideoLinkProbe).
+// Short: a business is waiting on the save, and no answer in time lets the link through.
+builder.Services.AddHttpClient<WeddingPlanner.Api.VideoLinkProbe>(c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(4);
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("WeddingPlanner/1.0 (+https://weddingplanner.ge)");
+});
 // The key ring that signs reset tokens lives in the database: on local disk it would vanish
 // with every restart (Render's free tier sleeps), killing links already sent.
 builder.Services.AddDataProtection()

@@ -39,7 +39,7 @@ public class EmailConfirmTokenProvider : DataProtectorTokenProvider<AppUser>
 /// is told before publishing its business profile (AdminController.Approve). Nothing else looks.
 /// <para>
 /// Accounts made before this existed were never asked (<see cref="AppUser.MustConfirmEmail"/> is
-/// false), so they are not pending; they can still confirm from the account page. Google
+/// false), so they are not pending, and nothing offers them a confirmation mail. Google
 /// sign-ins are confirmed by Google.
 /// </para>
 /// </summary>

@@ -47,6 +47,12 @@ public class Vendor
     /// <summary>Group-specific feature keys (PROPOSALS.md P2), e.g. parking, drone, delivery, rental.</summary>
     public List<string> Features { get; set; } = new();
 
+    /// <summary>
+    /// Links to the business's own videos on YouTube or Instagram, in the canonical form
+    /// VideoLinks.Normalize gives them; the public profile plays them in place. At most six.
+    /// </summary>
+    public List<string> VideoLinks { get; set; } = new();
+
     // ---- venues only ----
     public int? CapacityMin { get; set; }
     public int? CapacityMax { get; set; }

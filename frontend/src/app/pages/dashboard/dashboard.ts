@@ -9,11 +9,12 @@ import {
   CdkDropList,
   moveItemInArray,
 } from '@angular/cdk/drag-drop';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { EmailReminder } from '../../components/email-reminder/email-reminder';
+import { MAX_VIDEO_LINKS, parseVideoLink } from '../../core/video-links';
 import { EMPTY, catchError, concatMap, finalize, from, switchMap, tap } from 'rxjs';
 
 import { focusFirstInvalid } from '../../core/forms';
@@ -162,6 +163,14 @@ export class Dashboard {
     packages: this.fb.array<FormGroup>([]),
   });
 
+  /**
+   * Links to the business's videos (core/video-links.ts). They sit with the photos, not in the
+   * profile form, and have a save of their own; an empty line is dropped on save.
+   */
+  protected readonly videos = this.fb.array<FormControl<string | null>>([]);
+  protected readonly videosSaving = signal(false);
+  protected readonly videosSaved = signal(false);
+
   // Multi-choice attributes, edited as checkbox lists.
   protected readonly servedRegions = signal<string[]>([]);
   protected readonly alsoOffers = signal<string[]>([]);
@@ -174,6 +183,7 @@ export class Dashboard {
   protected readonly venueTypes = VENUE_TYPES;
   protected readonly travelPolicies = TRAVEL_POLICIES;
   protected readonly maxPackages = 5;
+  protected readonly maxVideos = MAX_VIDEO_LINKS;
 
   /** The vendor's catalog group decides which attributes apply (venue fields, styles…). */
   protected readonly group = computed<GroupKey | null>(() => {
@@ -266,6 +276,7 @@ export class Dashboard {
           this.chosenFeatures.set(v.features ?? []);
           this.packages.clear();
           (v.packages ?? []).forEach((p) => this.addPackage(p));
+          this.showVideos(v.videoLinks ?? []);
           this.form.markAsPristine();
           this.saved.set(false);
         },
@@ -533,6 +544,73 @@ export class Dashboard {
   protected removePackage(i: number): void {
     this.packages.removeAt(i);
     this.form.markAsDirty();
+  }
+
+  /** A line for one more video link. Empty is fine (it is dropped on save); anything else must be a video we can play. */
+  protected addVideo(link = ''): void {
+    if (this.videos.length >= this.maxVideos) return;
+    this.videos.push(
+      this.fb.control(link, [
+        Validators.maxLength(300),
+        (c: AbstractControl): ValidationErrors | null => (!(c.value ?? '').trim() || parseVideoLink(c.value) ? null : { video: true }),
+      ]),
+    );
+  }
+
+  protected removeVideo(i: number): void {
+    this.videos.removeAt(i);
+    this.videosSaved.set(false);
+  }
+
+  /** The lines as the saved list has them. */
+  private showVideos(links: string[]): void {
+    this.videos.clear();
+    links.forEach((link) => this.addVideo(link));
+    this.videosSaved.set(false);
+  }
+
+  /** Saves the video links on their own: the profile form is not sent, and need not be valid. */
+  protected saveVideos(): void {
+    // a line marked "can't be played" by the last save is asked about again: the business may have
+    // made the video public since, without touching the link
+    this.videos.controls.forEach((c) => c.updateValueAndValidity());
+    if (this.videos.invalid) {
+      this.videos.markAllAsTouched();
+      this.toast.error('dash.fixErrors');
+      const bad = this.videos.controls.findIndex((c) => c.invalid);
+      (this.host.nativeElement.querySelector('#d-video-' + bad) as HTMLElement | null)?.focus();
+      return;
+    }
+    this.videosSaving.set(true);
+    this.videosSaved.set(false);
+    // which line each sent link came from: empty lines are not sent
+    const lines = this.videos.controls.map((c, i) => ({ i, link: (c.value ?? '').trim() })).filter((l) => l.link.length > 0);
+    const links = lines.map((l) => l.link);
+    this.dashboard.saveVideoLinks(links, this.vendorId).subscribe({
+      next: (stored) => {
+        // back in their canonical form, empty lines gone
+        this.showVideos(stored);
+        this.vendor.update((v) => (v ? { ...v, videoLinks: stored } : v));
+        this.videosSaving.set(false);
+        this.videosSaved.set(true);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.videosSaving.set(false);
+        // YouTube says a video is gone, private or not allowed on other sites: mark those lines
+        const bad: number[] = err.status === 400 && err.error?.code === 'video_unavailable' ? (err.error.bad ?? []) : [];
+        if (bad.length) {
+          for (const at of bad) {
+            const control = this.videos.at(lines[at]?.i ?? -1);
+            control?.setErrors({ unavailable: true });
+            control?.markAsTouched();
+          }
+          this.toast.error('dash.fixErrors');
+          (this.host.nativeElement.querySelector('#d-video-' + (lines[bad[0]]?.i ?? 0)) as HTMLElement | null)?.focus();
+        } else {
+          this.toast.error('dash.videosError');
+        }
+      },
+    });
   }
 
   /** Min > max is the one cross-field rule the API also enforces. */

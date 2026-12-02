@@ -198,6 +198,17 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   Accounts from before were never asked and are never pending; Google sign-ins are confirmed by
   Google. A new way to create a password account sets `MustConfirmEmail` and sends the mail.
   Don't make it a wall without asking: sign-ups are still being won one phone call at a time.
+- **Video links (2026-12-02):** a business pastes up to six links to its own **YouTube or
+  Instagram** videos in the dashboard's „ფოტო / ვიდეო" tab; we store no video. Vimeo was read at
+  first and removed the same day (Beka: nobody here uses it). Links are stored canonical
+  (`Vendor.VideoLinks`), and the player's address is built from the id alone. The reading rules
+  live twice and must change together: `Api/VideoLinks.cs` and `core/video-links.ts`. A new
+  YouTube link is asked about at YouTube's oEmbed when saved (`VideoLinkProbe.cs`; deleted, private
+  or "no embedding" is refused; any unclear answer lets it through; off with
+  `Videos:CheckLinks=false`). Instagram can't be asked without an app key, so the dashboard says the
+  video must be public. On the profile a video is a picture and a play button until pressed
+  (`components/video-player`), one plays at a time, and a plain „გახსენი YouTube-ზე" link sits
+  under each in case the video dies later. An Instagram reel needs a second press inside its frame.
 - **Putting a page on the theme:** add `host: { class: 'theme-brand' }` to the page component
   (see `pages/home/home.ts`). Style it with the v2 tokens the theme re-points: `--paper`,
   `--paper-deep`, `--ink`, `--spruce`, `--color-action`, `--font-display`, `--font-body`. The

@@ -41,6 +41,8 @@ import { sizedImage } from '../../core/images';
 import { formatGel } from '../../core/money';
 import { nameInitial } from '../../core/name-initial';
 import { formatDate } from '../../core/dates';
+import { videosOf } from '../../core/video-links';
+import { VideoPlayer } from '../../components/video-player/video-player';
 
 const JSON_LD_ID = 'vendor-jsonld';
 
@@ -48,7 +50,7 @@ type LoadParams = { category: string; city: string; slug: string };
 
 @Component({
   selector: 'app-vendor-profile',
-  imports: [RouterLink, TranslatePipe, ContactForm, ShareButton],
+  imports: [RouterLink, TranslatePipe, ContactForm, ShareButton, VideoPlayer],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-profile.html',
   styleUrl: './vendor-profile.scss',
@@ -85,6 +87,8 @@ export class VendorProfile implements OnDestroy {
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly vendor = signal<Vendor | undefined>(undefined);
+  /** The business's videos, from the links it saved (YouTube, Instagram). */
+  protected readonly videos = computed(() => videosOf(this.vendor()?.videoLinks));
   protected readonly loaded = signal(false);
   protected readonly loadError = signal(false);
   private lastParams: LoadParams | null = null;

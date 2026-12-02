@@ -21,9 +21,12 @@ public class VendorDashboardController : ControllerBase
     private readonly UserManager<AppUser> _users;
     private readonly TokenService _tokens;
     private readonly IndexNowQueue _indexNow;
+    private readonly VideoLinkProbe _videoProbe;
 
-    public VendorDashboardController(AppDbContext db, UserManager<AppUser> users, TokenService tokens, IndexNowQueue indexNow)
+    public VendorDashboardController(
+        AppDbContext db, UserManager<AppUser> users, TokenService tokens, IndexNowQueue indexNow, VideoLinkProbe videoProbe)
     {
+        _videoProbe = videoProbe;
         _db = db;
         _users = users;
         _tokens = tokens;
@@ -188,6 +191,53 @@ public class VendorDashboardController : ControllerBase
     }
 
     /// <summary>
+    /// The profile's video links (VideoLinks), saved on their own: the dashboard keeps them with the
+    /// photos, apart from the profile form. Answers the list as stored, each link canonical. A line
+    /// that is not a video we can play is the business's typo to see, not ours to drop: 400, nothing saved.
+    /// A link that is new to the profile is also asked about at YouTube (VideoLinkProbe): one
+    /// that is deleted, private or not allowed on other sites answers 400 <c>video_unavailable</c> with
+    /// the positions of those lines in <c>bad</c>, and again nothing is saved.
+    /// </summary>
+    [HttpPut("vendor/me/videos")]
+    [HttpPut("admin/vendors/{vendorId:int}/videos")]
+    public async Task<ActionResult<string[]>> SetVideos([FromBody] VideoLinksDto dto)
+    {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        if (VendorId is not int id) return Forbid();
+        if (!VideoLinks.TryClean(dto.Links, out var links))
+        {
+            ModelState.AddModelError("links", "Each video link must be a YouTube or Instagram video.");
+            return ValidationProblem(ModelState);
+        }
+        if (links.Count > VideoLinks.Max)
+        {
+            ModelState.AddModelError("links", $"A profile can have at most {VideoLinks.Max} videos.");
+            return ValidationProblem(ModelState);
+        }
+
+        var v = await _db.Vendors.FirstOrDefaultAsync(x => x.Id == id);
+        if (v is null) return NotFound();
+
+        // Only what is new: a video that was fine when added and has since gone private must not
+        // stand in the way of saving the others (its own frame says what happened to it).
+        var fresh = links.Where(l => !v.VideoLinks.Contains(l)).ToList();
+        var playable = await Task.WhenAll(fresh.Select(l => _videoProbe.CanPlayAsync(l, HttpContext.RequestAborted)));
+        var gone = fresh.Where((_, i) => !playable[i]).ToHashSet();
+        if (gone.Count > 0)
+        {
+            // positions in what was sent, so the dashboard can mark those lines
+            var sent = dto.Links ?? new List<string>();
+            var bad = Enumerable.Range(0, sent.Count).Where(i => VideoLinks.Normalize(sent[i]) is { } n && gone.Contains(n)).ToArray();
+            return BadRequest(new { code = "video_unavailable", bad });
+        }
+
+        v.VideoLinks = links;
+        await _db.SaveChangesAsync();
+        if (v.IsApproved) _indexNow.Vendor(v.Id); // the public page changed
+        return Ok(links.ToArray());
+    }
+
+    /// <summary>
     /// The catalog attributes (PROPOSALS.md P2–P5). Values outside the allowed lists are dropped,
     /// attributes that don't apply to the vendor's group are cleared (venue fields for a
     /// photographer, styles for a cake shop), and "also offers" stays within the same group.
@@ -325,5 +375,6 @@ public class VendorDashboardController : ControllerBase
                 Duration = p.Duration,
             })
             .ToArray(),
-        v.FloorPlanUrl);
+        v.FloorPlanUrl,
+        v.VideoLinks.ToArray());
 }

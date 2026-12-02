@@ -178,6 +178,20 @@
         <p class="about__bio">{{ v.bio }}</p>
       </section>
 
+      <!-- ---------- videos: the business's own, played in place once pressed ---------- -->
+      @if (videos().length) {
+        <section class="videos" aria-labelledby="videos-h">
+          <h2 id="videos-h">{{ 'profile.videos' | translate }}</h2>
+          <ul class="videos__grid" role="list">
+            @for (video of videos(); track video.url; let i = $index) {
+              <li [class.is-tall]="video.vertical">
+                <app-video-player [link]="video" [title]="v.name + ' – ' + ('profile.video' | translate) + ' ' + (i + 1)" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <!-- ---------- details: where, what kind, extras ---------- -->
       @if (hasDetails(v)) {
         <section class="facts" aria-labelledby="facts-h">

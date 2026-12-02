@@ -966,6 +966,16 @@
     "packageDuration": "Duration",
     "packageAdd": "Add a package",
     "packageRemove": "Remove",
+    "mediaTitle": "Photos / videos",
+    "videosError": "The videos couldn't be saved. Check the links and try again.",
+    "videosTitle": "Videos",
+    "videosHint": "Paste a link to your video on YouTube or Instagram: it plays right on your profile. Up to 6.",
+    "videosPublic": "The video must be public: one from a private Instagram account, or a hidden video, won't show on your profile.",
+    "videoLink": "Video link",
+    "videoAdd": "Add a video",
+    "videoRemove": "Remove",
+    "videoInvalid": "We couldn't read this link. Paste a link to a YouTube or Instagram video.",
+    "videoUnavailable": "This video can't be played here: it was deleted, is private, or isn't allowed on other sites. Check that the video is public.",
     "adminTitle": "Edit vendor",
     "adminNote": "You are editing this profile as an admin. Messages and stats are visible to the vendor only.",
     "backToAdmin": "Admin panel"
@@ -1859,6 +1869,8 @@
     "from": "Starting from",
     "areasServed": "Areas served",
     "about": "About",
+    "videos": "Videos",
+    "video": "video",
     "contact": "Get in touch",
     "contactCta": "Send a message",
     "addToListCta": "Add to my list",
@@ -2603,5 +2615,16 @@
     "failedTitle": "We couldn't check it",
     "failedBody": "It may be a connection problem. The link still works: try again.",
     "tryAgain": "Try again"
+  },
+  "video": {
+    "play": "Play the video",
+    "open": {
+      "youtube": "Open on YouTube",
+      "instagram": "Open on Instagram"
+    },
+    "on": {
+      "youtube": "YouTube",
+      "instagram": "Instagram"
+    }
   }
 }

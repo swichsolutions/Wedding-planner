@@ -48,6 +48,8 @@ export interface VendorDashboard {
   packages: VendorPackageEdit[];
   /** The venue's floor plan image, if one was uploaded (venues only). */
   floorPlanUrl: string | null;
+  /** Links to the business's videos, canonical (core/video-links.ts). */
+  videoLinks?: string[];
 }
 
 export interface VendorPackageEdit {
@@ -146,6 +148,14 @@ export class DashboardService {
 
   updateMyVendor(dto: VendorEdit, vendorId?: number): Observable<VendorDashboard> {
     return this.http.put<VendorDashboard>(this.root(vendorId), dto);
+  }
+
+  /**
+   * The profile's video links, saved on their own (the photos and videos tab): the full list.
+   * Answers them as stored, each in its canonical form. 400 when a line is not a video we can play.
+   */
+  saveVideoLinks(links: string[], vendorId?: number): Observable<string[]> {
+    return this.http.put<string[]>(`${this.root(vendorId)}/videos`, { links });
   }
 
   getMessages(): Observable<InboxMessage[]> {
