@@ -974,7 +974,7 @@
     "videosError": "The videos couldn't be saved. Check the links and try again.",
     "videosTitle": "Videos",
     "videosHint": "Paste a link to your video on YouTube or Instagram: it plays right on your profile. Up to 6.",
-    "videosPublic": "The video must be public: one from a private Instagram account, or a hidden video, won't show on your profile.",
+    "videosPublic": "The video must be public: one from a private Instagram account, or a hidden video, won't show on your profile. A YouTube video plays right on your profile; some Instagram videos Instagram plays only on its own site or app.",
     "videoLink": "Video link",
     "videoAdd": "Add a video",
     "videoRemove": "Remove",

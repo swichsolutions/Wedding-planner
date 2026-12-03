@@ -208,7 +208,10 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   `Videos:CheckLinks=false`). Instagram can't be asked without an app key, so the dashboard says the
   video must be public. On the profile a video is a picture and a play button until pressed
   (`components/video-player`), one plays at a time, and a plain „გახსენი YouTube-ზე" link sits
-  under each in case the video dies later. An Instagram reel needs a second press inside its frame.
+  under each in case the video dies later. An Instagram reel is different (2026-12-03): Instagram's
+  own frame shows at once (lazy, sized by the height it posts to the page), because Instagram
+  decides per reel whether other sites may play it, and many come with only a picture and „Watch
+  on Instagram" (Kvarteti Unisoni's did). We can't make those play here; YouTube always plays.
 - **Putting a page on the theme:** add `host: { class: 'theme-brand' }` to the page component
   (see `pages/home/home.ts`). Style it with the v2 tokens the theme re-points: `--paper`,
   `--paper-deep`, `--ink`, `--spruce`, `--color-action`, `--font-display`, `--font-body`. The

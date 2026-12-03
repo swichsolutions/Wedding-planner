@@ -31,11 +31,18 @@ describe('VideoPlayer', () => {
     await fixture.whenStable();
   });
 
-  it('loads no frame until play is pressed: only a button, with YouTube\'s still picture', () => {
-    expect(el().querySelectorAll('iframe').length).toBe(0);
+  it('loads no YouTube frame until play is pressed: only a button, with YouTube\'s still picture', () => {
+    expect(players()[0].querySelector('iframe')).toBeNull();
     expect(players()[0].querySelector('img')?.getAttribute('src')).toBe('https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg');
-    expect(players()[1].querySelector('img')).toBeNull();
     expect(players()[0].querySelector('button')?.getAttribute('aria-label')).toBe('video.play: Studio – video 1');
+  });
+
+  it('shows an Instagram reel in Instagram\'s own frame at once, loaded lazily, with no button of ours', () => {
+    const frame = players()[1].querySelector('iframe')!;
+    expect(frame.getAttribute('src')).toBe('https://www.instagram.com/reel/Cabc123_-x/embed/');
+    expect(frame.getAttribute('loading')).toBe('lazy');
+    expect(frame.getAttribute('title')).toBe('Studio – video 2');
+    expect(players()[1].querySelector('button')).toBeNull();
   });
 
   it('pressing play puts the player\'s own frame in place of the button', async () => {
@@ -47,13 +54,19 @@ describe('VideoPlayer', () => {
     expect(players()[0].querySelector('button')).toBeNull();
   });
 
-  it('starting a second video stops the first: one plays at a time', async () => {
+  it('starting a second YouTube video stops the first: one plays at a time', async () => {
+    fixture.componentInstance.videos = [
+      parseVideoLink('https://youtu.be/aqz-KE-bpKQ')!,
+      parseVideoLink('https://youtu.be/dQw4w9WgXcQ')!,
+    ];
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
     (players()[0].querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     (players()[1].querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(el().querySelectorAll('iframe').length).toBe(1);
-    expect(players()[1].querySelector('iframe')?.getAttribute('src')).toBe('https://www.instagram.com/reel/Cabc123_-x/embed/');
+    expect(players()[1].querySelector('iframe')?.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0');
     expect(players()[0].querySelector('button')).not.toBeNull();
   });
 

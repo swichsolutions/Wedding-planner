@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injectable, Injector, OnDestroy, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injectable, Injector, OnDestroy, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -12,9 +12,14 @@ export class VideoStage {
 }
 
 /**
- * One of a business's videos on its profile (2026-12-02). Until it is pressed it is only a picture
- * and a play button: the player itself (YouTube's or Instagram's frame, with all it
- * loads) arrives on the press, so a profile with six videos opens as fast as one with none.
+ * One of a business's videos on its profile (2026-12-02). A YouTube video is only a picture and a
+ * play button until it is pressed: YouTube's frame, with all it loads, arrives on the press, so a
+ * profile with six videos opens as fast as one with none.
+ * An Instagram reel shows Instagram's frame at once, lazily (2026-12-03). Our button only ever
+ * loaded that frame: a black tile (Instagram gives no picture without an app key), then a second
+ * press inside the frame. And Instagram decides per reel whether other sites may play it at all:
+ * many reels come with only a picture and "Watch on Instagram", so that second press went to
+ * Instagram (Beka, on Kvarteti Unisoni's reel). Now one press does what Instagram allows.
  * Under it, always, a plain link to the video where it lives: if the frame can't play it (the
  * owner deleted it or closed it since), the visitor still has somewhere to go.
  */
@@ -22,8 +27,15 @@ export class VideoStage {
   selector: 'app-video-player',
   imports: [TranslatePipe],
   template: `
-    <div class="vp" [class.vp--tall]="link().vertical" [class.vp--instagram]="link().provider === 'instagram'">
-      @if (playing()) {
+    <div class="vp" [class.vp--tall]="link().vertical" [class.vp--instagram]="link().provider === 'instagram'"
+      [class.vp--measured]="height() !== null" [style.height.px]="height()">
+      @if (link().provider === 'instagram') {
+        <!-- Instagram's own frame at once, loaded only when it nears the screen: it shows the
+             reel's picture, and its one press plays the reel here or, where Instagram allows
+             no playing on other sites, opens it on Instagram -->
+        <iframe [src]="frame()" [title]="title()" loading="lazy" scrolling="no" allow="encrypted-media; picture-in-picture; fullscreen"
+          allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      } @else if (playing()) {
         <iframe [src]="frame()" [title]="title()" tabindex="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       } @else {
@@ -66,6 +78,11 @@ export class VideoStage {
 
     .vp--instagram iframe {
       background: var(--paper-white, #fff);
+    }
+
+    // Instagram said how tall its post is: exactly that, no scrollbar inside the frame
+    .vp--measured {
+      aspect-ratio: auto;
     }
 
     iframe,
@@ -181,11 +198,38 @@ export class VideoPlayer implements OnDestroy {
   /** YouTube has no picture for this video (it is gone, or private): the tile stays plain instead of showing a broken one. */
   protected readonly noPicture = signal(false);
 
+  /** How tall Instagram says its post is, in px; null until it says (and for YouTube). */
+  protected readonly height = signal<number | null>(null);
+
   constructor() {
     // the picture may have arrived before the page woke up, so its load event was missed
     afterNextRender(() => {
       const img = this.host.nativeElement.querySelector('img') as HTMLImageElement | null;
       if (img?.complete) this.judge(img);
+    });
+
+    // Instagram's frame posts {"type":"MEASURE","details":{"height":589}} to the page, which is
+    // how its own embed script sizes it. Only this player's frame, from Instagram, is heard.
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const onMessage = (event: MessageEvent) => {
+        if (event.origin !== 'https://www.instagram.com') return;
+        const frame = this.host.nativeElement.querySelector('iframe') as HTMLIFrameElement | null;
+        if (!frame || event.source !== frame.contentWindow) return;
+        let data: unknown = event.data;
+        if (typeof data === 'string') {
+          try {
+            data = JSON.parse(data);
+          } catch {
+            return;
+          }
+        }
+        const message = data as { type?: unknown; details?: { height?: unknown } } | null;
+        const h = message?.type === 'MEASURE' ? message.details?.height : undefined;
+        if (typeof h === 'number' && h >= 200 && h <= 2000) this.height.set(Math.round(h));
+      };
+      window.addEventListener('message', onMessage);
+      destroyRef.onDestroy(() => window.removeEventListener('message', onMessage));
     });
   }
 
