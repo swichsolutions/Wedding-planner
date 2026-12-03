@@ -205,6 +205,25 @@ export class VendorProfile implements OnDestroy {
       }
     });
 
+    // The thumbnail strip follows the photo shown (2026-12-03: on a phone only ~4 thumbnails
+    // fit, and after the arrows went past them nobody could tell which photo this was or
+    // when the photos ended). Scroll the strip itself, sideways only: scrollIntoView would
+    // also move the page up or down.
+    effect(() => {
+      const i = this.activePhoto();
+      if (!this.isBrowser || !this.vendor()) return;
+      requestAnimationFrame(() => {
+        const strip = this.host.nativeElement.querySelector('.gallery__thumbs') as HTMLElement | null;
+        const thumb = strip?.children[i] as HTMLElement | undefined;
+        if (!strip || !thumb) return;
+        const s = strip.getBoundingClientRect();
+        const t = thumb.getBoundingClientRect();
+        const left = strip.scrollLeft + (t.left - s.left) - (strip.clientWidth - t.width) / 2;
+        const reduce = this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+      });
+    });
+
     // Move focus into the contact dialog when it opens (a11y focus management).
     // setTimeout (macrotask) so the child <app-contact-form> inputs have rendered.
     effect(() => {
@@ -351,6 +370,27 @@ export class VendorProfile implements OnDestroy {
   protected next(): void {
     const n = this.photoCount();
     if (n > 1) this.activePhoto.update((i) => (i + 1) % n);
+  }
+
+  // Swipe on the photo, or on the full-screen view, to change photos (2026-12-03). Only a
+  // mostly sideways move counts, so scrolling the page up and down over the photo still works.
+  private swipeFrom: { x: number; y: number } | null = null;
+
+  protected onSwipeStart(event: TouchEvent): void {
+    const t = event.touches[0];
+    this.swipeFrom = event.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+  }
+
+  protected onSwipeEnd(event: TouchEvent): void {
+    const from = this.swipeFrom;
+    const t = event.changedTouches[0];
+    this.swipeFrom = null;
+    if (!from || !t) return;
+    const dx = t.clientX - from.x;
+    const dy = t.clientY - from.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) this.next();
+    else this.prev();
   }
 
   private lightboxTrigger: HTMLElement | null = null;

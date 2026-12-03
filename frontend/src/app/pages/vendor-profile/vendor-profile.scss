@@ -197,6 +197,21 @@
   font-weight: var(--fw-medium);
 }
 
+// Which photo this is, and how many there are (2026-12-03). Not a pill: it can't be clicked.
+.gallery__counter {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 3;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: rgba(48, 43, 45, 0.7);
+  color: #fff;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 // Mark this photo for the couple's banner (B7): top right, clear of the real-wedding badge.
 .gallery__mark {
   position: absolute;

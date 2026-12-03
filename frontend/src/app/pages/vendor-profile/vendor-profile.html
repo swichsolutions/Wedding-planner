@@ -6,7 +6,7 @@
       <div class="profile__layout">
         <!-- ---------- gallery ---------- -->
         <div class="gallery">
-          <div class="gallery__main">
+          <div class="gallery__main" (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event)">
             @if (v.photos[activePhoto()]; as photo) {
               <button type="button" class="gallery__zoom" (click)="openLightbox()"
                 [attr.aria-label]="'gallery.fullscreen' | translate">
@@ -35,6 +35,7 @@
                   [attr.aria-label]="'gallery.prev' | translate">‹</button>
                 <button type="button" class="gallery__nav gallery__nav--next" (click)="next()"
                   [attr.aria-label]="'gallery.next' | translate">›</button>
+                <span class="gallery__counter">{{ activePhoto() + 1 }} / {{ v.photos.length }}</span>
               }
             } @else {
               <!-- no photos yet: say so, on the small-fill ivory, instead of an empty white box -->
@@ -417,7 +418,8 @@
   <!-- ---------- fullscreen lightbox ---------- -->
   @if (lightboxOpen()) {
     <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="v.name"
-      (click)="closeLightbox()" (keydown)="onOverlayKeydown($event)">
+      (click)="closeLightbox()" (keydown)="onOverlayKeydown($event)"
+      (touchstart)="onSwipeStart($event)" (touchend)="onSwipeEnd($event)">
       <button type="button" class="lightbox__close" (click)="closeLightbox()"
         [attr.aria-label]="'gallery.close' | translate">×</button>
 
