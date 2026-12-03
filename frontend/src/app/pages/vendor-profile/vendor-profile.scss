@@ -91,13 +91,31 @@
 }
 
 // ---- gallery ----
+// Every photo sits in one row the finger drags (2026-12-03). On phones the next photo's edge
+// shows on the right (--peek), so it is plain there is more to swipe; there are no arrows there.
 .gallery__main {
   @include photo-frame;
+  --peek: 0px;
+  --track-gap: 0px;
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   background: var(--paper-deep);
+
+  &--many {
+    --peek: 2.25rem;
+    --track-gap: var(--space-2);
+    box-shadow: none;
+    background: none;
+
+    @include bp.respond-to(md) {
+      --peek: 0px;
+      --track-gap: 0px;
+      box-shadow: var(--shadow-sm);
+      background: var(--paper-deep);
+    }
+  }
 
   // The whole photo, never cropped (2026-11-30: filling a 4:3 frame cut almost half of a tall
   // photo away, faces included). The space beside it shows the same photo, blurred.
@@ -114,6 +132,11 @@
     filter: blur(24px);
     opacity: 0.55;
     transform: scale(1.15); // the blur fades at its edges: keep them outside the frame
+
+    // Cloudinary sent it blurred already: nothing to work out while the photo slides
+    &.is-baked {
+      filter: none;
+    }
   }
 }
 
@@ -143,15 +166,34 @@
   color: var(--charcoal-300, #a9a5a3); // decorative
 }
 
+.gallery__track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--track-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .gallery__zoom {
   position: relative;
   display: block;
-  width: 100%;
+  flex: 0 0 calc(100% - var(--peek));
   height: 100%;
   padding: 0;
   border: none;
-  background: none;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--paper-deep);
   cursor: pointer;
+  scroll-snap-align: start;
+  scroll-snap-stop: always; // one swipe, one photo
 }
 
 .gallery__nav {
@@ -159,7 +201,12 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 3;
-  display: grid;
+  display: none;
+
+  @include bp.respond-to(md) {
+    display: grid;
+  }
+
   place-items: center;
   width: 44px;
   height: 44px;
@@ -181,7 +228,7 @@
     left: var(--space-3);
   }
   &--next {
-    right: var(--space-3);
+    right: calc(var(--peek) + var(--space-3));
   }
 }
 
@@ -200,7 +247,7 @@
 // Which photo this is, and how many there are (2026-12-03). Not a pill: it can't be clicked.
 .gallery__counter {
   position: absolute;
-  right: var(--space-3);
+  right: calc(var(--peek) + var(--space-3));
   bottom: var(--space-3);
   z-index: 3;
   padding: 2px var(--space-2);
@@ -216,7 +263,7 @@
 .gallery__mark {
   position: absolute;
   top: var(--space-4);
-  right: var(--space-4);
+  right: calc(var(--peek) + var(--space-4));
   z-index: 3;
   display: inline-flex;
   align-items: center;
@@ -864,14 +911,39 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  display: grid;
-  place-items: center;
-  padding: var(--space-8);
   background: rgba(0, 0, 0, 0.92);
 }
 
+// One photo per screen width, dragged by the finger like the page's row; the gap between two
+// photos shows while they slide, as in the phone's own photo viewer (2026-12-03).
+.lightbox__track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--space-5);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pinch-zoom; // sideways only: the page behind never moves
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.lightbox__slide {
+  flex: 0 0 100%;
+  min-width: 0; // exactly one screen wide, whatever the photo's size
+  display: grid;
+  place-items: center;
+  padding: var(--space-8);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
 .lightbox__img {
-  max-width: min(92vw, 1400px);
+  max-width: min(100%, 1400px);
   max-height: 88vh;
   object-fit: contain;
   border-radius: var(--radius-sm);
