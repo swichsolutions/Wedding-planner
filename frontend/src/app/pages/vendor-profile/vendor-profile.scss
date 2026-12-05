@@ -491,6 +491,7 @@
     font-size: var(--fs-lead);
     color: var(--color-text-secondary);
     text-wrap: pretty;
+    white-space: pre-line; // the business's own line breaks and empty lines, as typed
   }
 }
 

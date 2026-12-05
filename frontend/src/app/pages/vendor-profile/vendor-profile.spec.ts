@@ -19,8 +19,9 @@ const business = (over: Partial<Vendor>) => ({
   ...over,
 });
 
-// A business's website shows on its profile beside Facebook, as a round button (2026-12-05).
-describe('VendorProfile: the business’s own website', () => {
+// A business's website shows on its profile beside Facebook, as a round button, and its
+// description keeps the line breaks it was typed with (2026-12-05).
+describe('VendorProfile: what the business wrote: its website and description', () => {
   let fixture: ComponentFixture<VendorProfile>;
   let httpMock: HttpTestingController;
   const el = () => fixture.nativeElement as HTMLElement;
@@ -104,6 +105,15 @@ describe('VendorProfile: the business’s own website', () => {
     await open({ facebook: 'teststudio' });
     expect(el().querySelector('a.social__btn--fb')).toBeTruthy();
     expect(websiteButton()).toBeNull();
+  });
+
+  it('keeps the line breaks of the description as the business typed them', async () => {
+    const typed = 'Wedding photographs.\nAll over Georgia.\n\nBook a year ahead.';
+    await open({ bio: typed });
+    const bio = el().querySelector<HTMLElement>('.about__bio')!;
+    expect(bio.textContent).toBe(typed);
+    // The page shows them: without this the browser joins the lines into one (2026-12-05).
+    expect(getComputedStyle(bio).whiteSpace).toBe('pre-line');
   });
 
   it('counts a click on the website as a contact, as the other buttons do', async () => {
