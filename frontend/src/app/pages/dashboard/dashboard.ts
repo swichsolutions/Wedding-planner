@@ -138,7 +138,7 @@ export class Dashboard {
       { key: 'dash.strengthPhotos', done: this.photos().length > 0, section: 'photos' as DashSection },
       {
         key: 'dash.strengthContact',
-        done: !!(v?.phone || v?.instagram || v?.facebook || v?.whatsapp),
+        done: !!(v?.phone || v?.instagram || v?.facebook || v?.website || v?.whatsapp),
         section: 'profile' as DashSection,
       },
     ];
@@ -156,6 +156,7 @@ export class Dashboard {
     priceRange: ['', [Validators.maxLength(120)]],
     instagram: ['', [Validators.maxLength(200)]],
     facebook: ['', [Validators.maxLength(200)]],
+    website: ['', [Validators.maxLength(200)]],
     phone: ['', [Validators.maxLength(40)]],
     whatsapp: [''],
     mapUrl: ['', [Validators.maxLength(1000)]],
@@ -274,6 +275,7 @@ export class Dashboard {
             priceRange: v.priceRange ?? '',
             instagram: v.instagram ?? '',
             facebook: v.facebook ?? '',
+            website: v.website ?? '',
             phone: v.phone ?? '',
             whatsapp: v.whatsapp ?? '',
             mapUrl: v.mapUrl ?? '',
@@ -681,6 +683,7 @@ export class Dashboard {
         priceRange: v.priceRange,
         instagram: v.instagram,
         facebook: v.facebook,
+        website: v.website,
         phone: v.phone,
         whatsapp: v.whatsapp,
         mapUrl: v.mapUrl,

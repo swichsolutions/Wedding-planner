@@ -1382,6 +1382,10 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'::text[]");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Whatsapp")
                         .HasColumnType("text");
 

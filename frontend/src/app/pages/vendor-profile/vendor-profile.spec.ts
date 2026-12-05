@@ -1,0 +1,117 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { Vendor } from '../../core/vendor.models';
+import { VendorProfile } from './vendor-profile';
+
+/** A photographer's profile as the API sends it, with the given fields changed. */
+const business = (over: Partial<Vendor>) => ({
+  id: 7, name: 'Test Studio', slug: 'test-studio-7', categorySlug: 'fotografi', city: 'თბილისი',
+  citySlug: 'tbilisi', priceFrom: 1000, bio: 'Wedding photographs.', photos: [], group: 'photo',
+  priceUnit: 'event', region: null, servedRegions: [], alsoOffers: [], styles: [], features: [],
+  capacityMin: null, capacityMax: null, setting: null, venueType: null, floorPlanUrl: null,
+  terms: null, packages: [], acceptsMessages: true, videoLinks: [], reviewCount: 0, rating: null,
+  ...over,
+});
+
+// A business's website shows on its profile beside Facebook, as a round button (2026-12-05).
+describe('VendorProfile: the business’s own website', () => {
+  let fixture: ComponentFixture<VendorProfile>;
+  let httpMock: HttpTestingController;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const websiteButton = () => el().querySelector<HTMLAnchorElement>('a.social__btn--web');
+
+  async function open(over: Partial<Vendor>): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [VendorProfile],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ category: 'fotografi', city: 'tbilisi', slug: 'test-studio-7' })),
+            snapshot: { paramMap: convertToParamMap({ category: 'fotografi', city: 'tbilisi', slug: 'test-studio-7' }) },
+            queryParamMap: of(convertToParamMap({})),
+          },
+        },
+      ],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VendorProfile);
+    await fixture.whenStable();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/vendors/fotografi/tbilisi/test-studio-7'))
+      .flush(business(over));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    // The test browser (jsdom) has no matchMedia, which the page asks whether to scroll smoothly.
+    // It stays for the whole file: the page asks from an animation frame that can run after a test.
+    if (typeof document.defaultView!.matchMedia === 'function') return;
+    Object.defineProperty(document.defaultView!, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: false, media: query, onchange: null,
+        addListener: () => undefined, removeListener: () => undefined,
+        addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => false,
+      }),
+    });
+  });
+  afterEach(() => {
+    httpMock.match(() => true); // reviews, the view count and anything else the page asks for
+    localStorage.clear();
+  });
+
+  it('opens a website typed without https:// at its https address, in a new tab', async () => {
+    await open({ website: 'studio.ge' });
+    const a = websiteButton();
+    expect(a).toBeTruthy();
+    expect(a!.getAttribute('href')).toBe('https://studio.ge');
+    expect(a!.getAttribute('target')).toBe('_blank');
+    expect(a!.getAttribute('aria-label')).toBe('profile.website');
+  });
+
+  it('keeps a full address as the business typed it', async () => {
+    await open({ website: 'http://www.studio.ge/en' });
+    expect(websiteButton()!.getAttribute('href')).toBe('http://www.studio.ge/en');
+  });
+
+  it('marks the link as the business’s own, as Facebook’s is (no ranking passed on)', async () => {
+    await open({ website: 'studio.ge', facebook: 'teststudio' });
+    const rel = (a: Element | null) => (a?.getAttribute('rel') ?? '').split(' ').sort();
+    expect(rel(websiteButton())).toEqual(['nofollow', 'noopener', 'ugc']);
+    expect(rel(websiteButton())).toEqual(rel(el().querySelector('a.social__btn--fb')));
+  });
+
+  it('shows the contact buttons for a website alone', async () => {
+    await open({ website: 'studio.ge' });
+    expect(el().querySelectorAll('.social a').length).toBe(1);
+  });
+
+  it('shows no website button when the profile has none', async () => {
+    await open({ facebook: 'teststudio' });
+    expect(el().querySelector('a.social__btn--fb')).toBeTruthy();
+    expect(websiteButton()).toBeNull();
+  });
+
+  it('counts a click on the website as a contact, as the other buttons do', async () => {
+    await open({ website: 'studio.ge' });
+    httpMock.match(() => true); // what the page asked for on opening
+    const a = websiteButton()!;
+    a.addEventListener('click', (e) => e.preventDefault()); // stay on the page
+    a.click();
+    httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/vendors/7/track-contact'));
+  });
+});

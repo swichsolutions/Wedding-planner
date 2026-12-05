@@ -24,6 +24,7 @@ export interface VendorDashboard {
   priceRange: string | null;
   instagram: string | null;
   facebook: string | null;
+  website: string | null;
   phone: string | null;
   whatsapp: string | null;
   mapUrl: string | null;
@@ -68,6 +69,7 @@ export interface VendorEdit {
   priceRange?: string | null;
   instagram?: string | null;
   facebook?: string | null;
+  website?: string | null;
   phone?: string | null;
   whatsapp?: string | null;
   mapUrl?: string | null;

@@ -42,6 +42,8 @@ export interface Vendor {
   bio: string;
   instagram?: string;
   facebook?: string;
+  /** The business's own website, as typed (the profile adds https:// when missing). */
+  website?: string;
   phone?: string;
   /** Normalized digits with country code — profile renders a wa.me button. */
   whatsapp?: string;

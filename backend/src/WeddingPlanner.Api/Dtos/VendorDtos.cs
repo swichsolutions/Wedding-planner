@@ -34,6 +34,7 @@ public record VendorDto(
     string Bio,
     string? Instagram,
     string? Facebook,
+    string? Website,
     string? Phone,
     string? Whatsapp,
     string? MapUrl,

@@ -75,6 +75,8 @@ public class Vendor
     public string? Bio { get; set; }
     public string? Instagram { get; set; }
     public string? Facebook { get; set; }
+    /// <summary>The business's own website, as it typed it (the profile adds https:// when missing).</summary>
+    public string? Website { get; set; }
     public string? Phone { get; set; }
 
     /// <summary>WhatsApp number, normalized to bare digits with country code (e.g. "995599123456").</summary>

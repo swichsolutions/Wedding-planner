@@ -460,6 +460,12 @@
     border-color: #1877f2;
     color: #fff;
   }
+  // A website has no brand colour of its own: the site's charcoal.
+  &--web:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
   &--map:hover {
     background: #1a73e8;
     border-color: #1a73e8;

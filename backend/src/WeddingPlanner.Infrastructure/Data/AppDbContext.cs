@@ -72,6 +72,7 @@ public class AppDbContext : IdentityDbContext<AppUser>, IDataProtectionKeyContex
             e.Property(x => x.PriceRange).HasMaxLength(120);
             e.Property(x => x.Instagram).HasMaxLength(200);
             e.Property(x => x.Facebook).HasMaxLength(200);
+            e.Property(x => x.Website).HasMaxLength(200);
             e.Property(x => x.MapUrl).HasMaxLength(1000);
             e.Property(x => x.Region).HasMaxLength(40);
             e.Property(x => x.PriceUnit).HasMaxLength(10);

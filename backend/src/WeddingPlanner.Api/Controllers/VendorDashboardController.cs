@@ -173,6 +173,7 @@ public class VendorDashboardController : ControllerBase
         v.PriceRange = dto.PriceRange?.Trim();
         v.Instagram = dto.Instagram?.Trim();
         v.Facebook = dto.Facebook?.Trim();
+        v.Website = dto.Website?.Trim();
         v.Phone = dto.Phone?.Trim();
         v.Whatsapp = whatsapp;
         v.MapUrl = dto.MapUrl?.Trim();
@@ -347,7 +348,7 @@ public class VendorDashboardController : ControllerBase
     private static VendorDashboardDto ToDashboard(Vendor v) => new(
         v.Id, v.Name, v.Slug, v.Category.Slug, v.City, v.CitySlug,
         v.IsApproved, v.IsFeatured, v.Bio, v.PriceMin, v.PriceRange,
-        v.Instagram, v.Facebook, v.Phone, v.Whatsapp, v.MapUrl, v.AreasServed,
+        v.Instagram, v.Facebook, v.Website, v.Phone, v.Whatsapp, v.MapUrl, v.AreasServed,
         v.Photos.OrderBy(p => p.SortOrder)
             .Select(p => new VendorPhotoDto(p.Id, p.Url, p.AltText, p.IsRealWedding)).ToArray(),
         v.Category.GroupKey,

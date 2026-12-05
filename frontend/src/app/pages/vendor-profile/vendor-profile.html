@@ -138,7 +138,7 @@
               </a>
             }
 
-            @if (v.instagram || v.facebook || v.mapUrl || v.whatsapp) {
+            @if (v.instagram || v.facebook || v.website || v.mapUrl || v.whatsapp) {
               <div class="social" role="group" [attr.aria-label]="'profile.contact' | translate">
                 @if (v.whatsapp) {
                   <a class="social__btn social__btn--wa" aria-label="WhatsApp" title="WhatsApp"
@@ -164,6 +164,16 @@
                     (click)="trackContact()">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                       <path d="M14 8.5h2.2V5.6c-.38-.05-1.3-.12-2.36-.12-2.34 0-3.94 1.43-3.94 4.06v2.26H7v3.06h2.9V22h3.46v-7.14h2.78l.44-3.06h-3.22V9.84c0-.88.24-1.34 1.64-1.34Z"/>
+                    </svg>
+                  </a>
+                }
+                @if (v.website) {
+                  <a class="social__btn social__btn--web" [attr.aria-label]="'profile.website' | translate" [attr.title]="'profile.website' | translate"
+                    [href]="ensureHttp(v.website)" target="_blank" rel="noopener nofollow ugc"
+                    (click)="trackContact()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/>
                     </svg>
                   </a>
                 }
