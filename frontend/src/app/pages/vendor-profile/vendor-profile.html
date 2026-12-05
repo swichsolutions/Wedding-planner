@@ -6,15 +6,24 @@
       <div class="profile__layout">
         <!-- ---------- gallery ---------- -->
         <div class="gallery">
-          <div class="gallery__main">
+          <div class="gallery__main" [class.gallery__main--many]="v.photos.length > 1">
             @if (v.photos[activePhoto()]; as photo) {
-              <button type="button" class="gallery__zoom" (click)="openLightbox()"
-                [attr.aria-label]="'gallery.fullscreen' | translate">
-                <!-- decorative; the same small file as the photo's thumbnail -->
-                <img class="gallery__backdrop" [src]="sized(photo.url, 320)" alt="" aria-hidden="true" />
-                <img id="profile-gallery-main" [src]="sized(photo.url, 1600)" [alt]="photo.alt"
-                  width="1200" height="900" fetchpriority="high" />
-              </button>
+              <!-- every photo side by side: the finger drags them (2026-12-03) -->
+              <div id="profile-gallery-main" class="gallery__track" appScrollSettled
+                (scrollSettled)="onRowSettled($event)">
+                @for (p of v.photos; track p.url; let i = $index) {
+                  <button type="button" class="gallery__zoom" (click)="openPhoto(i)"
+                    [attr.tabindex]="i === activePhoto() ? null : -1"
+                    [attr.aria-label]="'gallery.fullscreen' | translate">
+                    <!-- decorative: the photo again, blurred, beside it -->
+                    @let bg = backdrop(p.url);
+                    <img class="gallery__backdrop" [class.is-baked]="bg.baked" [src]="bg.src" alt=""
+                      aria-hidden="true" [attr.loading]="loadingFor(i, 2)" />
+                    <img [src]="sized(p.url, 1600)" [alt]="p.alt" width="1200" height="900"
+                      [attr.loading]="loadingFor(i, 2)" [attr.fetchpriority]="i === 0 ? 'high' : null" />
+                  </button>
+                }
+              </div>
               @if (photo.isRealWedding) {
                 <span class="gallery__badge">{{ 'profile.realWedding' | translate }}</span>
               }
@@ -35,6 +44,7 @@
                   [attr.aria-label]="'gallery.prev' | translate">‹</button>
                 <button type="button" class="gallery__nav gallery__nav--next" (click)="next()"
                   [attr.aria-label]="'gallery.next' | translate">›</button>
+                <span class="gallery__counter">{{ activePhoto() + 1 }} / {{ v.photos.length }}</span>
               }
             } @else {
               <!-- no photos yet: say so, on the small-fill ivory, instead of an empty white box -->
@@ -418,12 +428,18 @@
   @if (lightboxOpen()) {
     <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="v.name"
       (click)="closeLightbox()" (keydown)="onOverlayKeydown($event)">
+      <!-- the same kind of row as on the page, one photo per screen width -->
+      <div class="lightbox__track" appScrollSettled (scrollSettled)="onRowSettled($event)">
+        @for (p of v.photos; track p.url; let i = $index) {
+          <div class="lightbox__slide">
+            <img class="lightbox__img" [src]="p.url" [alt]="p.alt" [attr.loading]="loadingFor(i, 1)"
+              (click)="$event.stopPropagation()" />
+          </div>
+        }
+      </div>
+
       <button type="button" class="lightbox__close" (click)="closeLightbox()"
         [attr.aria-label]="'gallery.close' | translate">×</button>
-
-      @if (v.photos[activePhoto()]; as photo) {
-        <img class="lightbox__img" [src]="photo.url" [alt]="photo.alt" (click)="$event.stopPropagation()" />
-      }
 
       @if (v.photos.length > 1) {
         <button type="button" class="lightbox__nav lightbox__nav--prev"

@@ -4,9 +4,11 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  Injector,
   OnDestroy,
   PLATFORM_ID,
   RESPONSE_INIT,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -37,7 +39,8 @@ import { ConfirmService } from '../../core/confirm.service';
 import { ToastService } from '../../core/toast.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.service';
-import { sizedImage } from '../../core/images';
+import { blurredImage, sizedImage } from '../../core/images';
+import { ScrollSettled } from '../../core/scroll-settled.directive';
 import { formatGel } from '../../core/money';
 import { nameInitial } from '../../core/name-initial';
 import { formatDate } from '../../core/dates';
@@ -50,7 +53,7 @@ type LoadParams = { category: string; city: string; slug: string };
 
 @Component({
   selector: 'app-vendor-profile',
-  imports: [RouterLink, TranslatePipe, ContactForm, ShareButton, VideoPlayer],
+  imports: [RouterLink, TranslatePipe, ContactForm, ShareButton, VideoPlayer, ScrollSettled],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-profile.html',
   styleUrl: './vendor-profile.scss',
@@ -82,6 +85,7 @@ export class VendorProfile implements OnDestroy {
   private readonly lang = inject(LanguageService);
   private readonly doc = inject(DOCUMENT);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   /** SSR only (null in the browser) — lets a dead URL answer with a real 404. */
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
@@ -203,6 +207,33 @@ export class VendorProfile implements OnDestroy {
       if (v && this.reviewsFor !== (this.auth.sessionUser()?.email ?? null)) {
         untracked(() => this.loadReviews(v.id));
       }
+    });
+
+    // The thumbnail strip follows the photo shown (2026-12-03: on a phone only ~4 thumbnails
+    // fit, and after the arrows went past them nobody could tell which photo this was or
+    // when the photos ended). Scroll the strip itself, sideways only: scrollIntoView would
+    // also move the page up or down.
+    // The photos themselves follow too when the arrows, a thumbnail or the full-screen view
+    // changed the photo; a finger's own drag already put them there (see rowShows).
+    effect(() => {
+      const i = this.activePhoto();
+      if (!this.isBrowser || !this.vendor()) return;
+      requestAnimationFrame(() => {
+        const smooth: ScrollBehavior = this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)')
+          .matches ? 'auto' : 'smooth';
+        const strip = this.host.nativeElement.querySelector('.gallery__thumbs') as HTMLElement | null;
+        const thumb = strip?.children[i] as HTMLElement | undefined;
+        if (strip && thumb) {
+          const s = strip.getBoundingClientRect();
+          const t = thumb.getBoundingClientRect();
+          const left = strip.scrollLeft + (t.left - s.left) - (strip.clientWidth - t.width) / 2;
+          strip.scrollTo({ left: Math.max(0, left), behavior: smooth });
+        }
+        this.moveRow(this.row('.gallery__track'), i, smooth);
+        // The full-screen row is placed by openLightbox before it is first drawn.
+        const lb = this.row('.lightbox__track');
+        if (lb && this.rowShows.has(lb)) this.moveRow(lb, i, smooth);
+      });
     });
 
     // Move focus into the contact dialog when it opens (a11y focus management).
@@ -353,6 +384,61 @@ export class VendorProfile implements OnDestroy {
     if (n > 1) this.activePhoto.update((i) => (i + 1) % n);
   }
 
+  // ---- photo rows the finger drags (2026-12-03): on the page and in the full-screen view ----
+  // The browser scrolls them, with its own snap and momentum, so a swipe feels like the phone's
+  // own photo viewer, goes one way only and never moves the page as well. The page hears only
+  // when a row has come to rest (ScrollSettled), never during the slide.
+  /** The photo each row last came to rest on. Rows are compared with this, never with their
+   *  live position: mid-swipe that has already moved on, and scrolling back fought the finger. */
+  private readonly rowShows = new WeakMap<HTMLElement, number>();
+
+  private row(selector: string): HTMLElement | null {
+    return this.host.nativeElement.querySelector(selector) as HTMLElement | null;
+  }
+
+  /** From one photo's start to the next one's (a photo's width and the gap). */
+  private rowStep(row: HTMLElement): number {
+    const [a, b] = Array.from(row.children) as HTMLElement[];
+    if (!a) return 1;
+    return b ? b.getBoundingClientRect().left - a.getBoundingClientRect().left : a.offsetWidth || 1;
+  }
+
+  /** The photo the row is showing now. The last can't reach the start, so it rounds to it. */
+  private rowIndex(row: HTMLElement): number {
+    const n = row.children.length;
+    if (row.scrollLeft >= row.scrollWidth - row.clientWidth - 2) return n - 1;
+    return Math.min(n - 1, Math.max(0, Math.round(row.scrollLeft / this.rowStep(row))));
+  }
+
+  /** Brings a row to photo i, unless it is already resting there. */
+  private moveRow(row: HTMLElement | null, i: number, behavior: ScrollBehavior): void {
+    if (!row || this.rowShows.get(row) === i) return;
+    row.scrollTo({ left: i * this.rowStep(row), behavior });
+  }
+
+  protected onRowSettled(row: HTMLElement): void {
+    const i = this.rowIndex(row);
+    this.rowShows.set(row, i);
+    if (i !== this.activePhoto()) this.activePhoto.set(i);
+  }
+
+  protected openPhoto(i: number): void {
+    this.activePhoto.set(i);
+    this.openLightbox();
+  }
+
+  /** Photos near the one shown load now, so they are there before they slide in. */
+  protected loadingFor(i: number, reach: number): 'eager' | 'lazy' {
+    return Math.abs(i - this.activePhoto()) <= reach ? 'eager' : 'lazy';
+  }
+
+  /** The soft background beside a photo. From Cloudinary it comes blurred already (a small
+   *  file, nothing for the phone to blur while the photo slides); elsewhere CSS blurs it. */
+  protected backdrop(url: string): { src: string; baked: boolean } {
+    const baked = blurredImage(url);
+    return baked ? { src: baked, baked: true } : { src: this.sized(url, 320), baked: false };
+  }
+
   private lightboxTrigger: HTMLElement | null = null;
 
   protected openLightbox(): void {
@@ -361,6 +447,18 @@ export class VendorProfile implements OnDestroy {
     this.lightboxOpen.set(true);
     this.doc.body.style.overflow = 'hidden'; // lock background scroll
     if (this.isBrowser) {
+      // The full-screen row is new: put it on the photo before it is first drawn, so it never
+      // shows the first photo for a moment and jumps.
+      afterNextRender(
+        () => {
+          const lb = this.row('.lightbox__track');
+          if (!lb) return;
+          const i = this.activePhoto();
+          lb.scrollLeft = i * this.rowStep(lb);
+          this.rowShows.set(lb, i);
+        },
+        { injector: this.injector },
+      );
       // setTimeout: the dialog renders after this handler returns.
       setTimeout(() =>
         (this.host.nativeElement.querySelector('.lightbox__close') as HTMLElement | null)?.focus(),
