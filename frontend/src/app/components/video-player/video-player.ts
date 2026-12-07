@@ -15,7 +15,7 @@ export class VideoStage {
  * One of a business's videos on its profile (2026-12-02). A YouTube video is only a picture and a
  * play button until it is pressed: YouTube's frame, with all it loads, arrives on the press, so a
  * profile with six videos opens as fast as one with none.
- * An Instagram reel shows Instagram's frame at once, lazily (2026-12-03). Our button only ever
+ * An Instagram reel loads Instagram's frame at once, lazily (2026-12-03). Our button only ever
  * loaded that frame: a black tile (Instagram gives no picture without an app key), then a second
  * press inside the frame. And Instagram decides per reel whether other sites may play it at all:
  * many reels come with only a picture and "Watch on Instagram", so that second press went to
@@ -28,24 +28,29 @@ export class VideoStage {
   imports: [TranslatePipe],
   template: `
     <div class="vp" [class.vp--tall]="link().vertical" [class.vp--instagram]="link().provider === 'instagram'"
-      [class.vp--measured]="height() !== null && !failed()" [style.height.px]="failed() ? null : height()">
+      [class.vp--measured]="ready()" [style.height.px]="ready() ? height() : null">
       @if (link().provider === 'instagram') {
-        <!-- Instagram's own frame at once, loaded only when it nears the screen: it shows the
-             reel's picture, and its one press plays the reel here or, where Instagram allows
-             no playing on other sites, opens it on Instagram -->
+        <!-- Instagram's own frame, loaded only when it nears the screen, hidden under our tile
+             until Instagram says it drew the reel properly: then it shows the reel's picture, and
+             its one press plays the reel here or, where Instagram allows no playing on other
+             sites, opens it on Instagram -->
         <iframe [src]="frame()" [title]="title()" loading="lazy" scrolling="no" allow="encrypted-media; picture-in-picture; fullscreen"
-          allowfullscreen referrerpolicy="strict-origin-when-cross-origin" (load)="frameLoaded()" [inert]="failed()"></iframe>
-        @if (failed()) {
-          <!-- Instagram refused this browser (the frame shows the browser's grey error page), or it
-               draws this reel wrongly (a landscape reel: its own bar over the video). The reel is
-               one press away. -->
-          <a class="vp__failed" [href]="link().url" target="_blank" rel="noopener nofollow ugc">
+          allowfullscreen referrerpolicy="strict-origin-when-cross-origin" (load)="frameLoaded()" [inert]="!ready()"
+          [class.vp__hidden]="!ready()"></iframe>
+        @if (!ready()) {
+          <!-- drawn at once, by the server too: the reel is one press away while Instagram's frame
+               loads, and stays so where Instagram refused this browser (the frame would show the
+               browser's grey error page) or draws the reel wrongly (a landscape reel: its own bar
+               over the video) -->
+          <a class="vp__tile" [href]="link().url" target="_blank" rel="noopener nofollow ugc">
             <svg class="vp__glyph" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6" />
               <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6" />
               <circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" />
             </svg>
-            <span class="vp__note">{{ 'video.blocked' | translate }}</span>
+            @if (failed()) {
+              <span class="vp__note">{{ 'video.blocked' | translate }}</span>
+            }
             <span class="vp__go">{{ 'video.open.instagram' | translate }}</span>
           </a>
         }
@@ -65,7 +70,7 @@ export class VideoStage {
         </button>
       }
     </div>
-    @if (!failed()) {
+    @if (link().provider !== 'instagram' || ready()) {
       <a class="vp__out" [href]="link().url" target="_blank" rel="noopener nofollow ugc">{{ 'video.open.' + link().provider | translate }}</a>
     }
   `,
@@ -166,8 +171,18 @@ export class VideoStage {
       outline-offset: -6px;
     }
 
-    // over Instagram's refused frame, the same size, so nothing below it moves
-    .vp__failed {
+    // Instagram's frame until it has drawn the reel properly: loading, refused, or drawn wrongly
+    .vp__hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .vp--instagram iframe {
+      transition: opacity var(--dur-fast, 150ms) var(--ease-out, ease-out);
+    }
+
+    // over Instagram's frame, the same size, so nothing below it moves
+    .vp__tile {
       position: absolute;
       inset: 0;
       display: flex;
@@ -200,12 +215,12 @@ export class VideoStage {
       transition: transform var(--dur-fast, 150ms) var(--ease-out, ease-out);
     }
 
-    .vp__failed:hover .vp__go,
-    .vp__failed:focus-visible .vp__go {
+    .vp__tile:hover .vp__go,
+    .vp__tile:focus-visible .vp__go {
       transform: scale(1.04);
     }
 
-    .vp__failed:focus-visible {
+    .vp__tile:focus-visible {
       outline: 3px solid var(--paper-white, #fff);
       outline-offset: -6px;
     }
@@ -233,6 +248,7 @@ export class VideoStage {
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .vp--instagram iframe,
       .vp__go,
       .vp__play,
       .vp__start img {
@@ -321,8 +337,11 @@ export class VideoPlayer implements OnDestroy {
    */
   private readonly misdrawn = signal(false);
 
-  /** Instagram's frame can't show the video properly here: our tile with a link goes over it. */
+  /** Instagram's frame can't show the video properly here: the tile says so. */
   protected readonly failed = computed(() => this.silent() || this.misdrawn());
+
+  /** Instagram said it drew the reel properly: its frame comes out from under our tile. */
+  protected readonly ready = computed(() => this.height() !== null && !this.misdrawn());
   private heard = false;
   private silence: ReturnType<typeof setTimeout> | undefined;
 
