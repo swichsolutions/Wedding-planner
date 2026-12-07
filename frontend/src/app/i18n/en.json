@@ -2638,6 +2638,7 @@
   },
   "video": {
     "play": "Play the video",
+    "blocked": "The video could not load here",
     "open": {
       "youtube": "Open on YouTube",
       "instagram": "Open on Instagram"

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { VideoLink, parseVideoLink } from '../../core/video-links';
 import { VideoPlayer, VideoStage } from './video-player';
@@ -43,6 +43,43 @@ describe('VideoPlayer', () => {
     expect(frame.getAttribute('loading')).toBe('lazy');
     expect(frame.getAttribute('title')).toBe('Studio – video 2');
     expect(players()[1].querySelector('button')).toBeNull();
+  });
+
+  describe('an Instagram frame that never speaks', () => {
+    beforeEach(() => {
+      VideoPlayer.SILENCE_MS = 30;
+    });
+    afterEach(() => {
+      VideoPlayer.SILENCE_MS = 4000;
+    });
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    it('is covered by a link to the reel on Instagram, and the link below goes (it would say the same twice)', async () => {
+      players()[1].querySelector('iframe')!.dispatchEvent(new Event('load'));
+      await wait(60);
+      await fixture.whenStable();
+      const tile = players()[1].querySelector('a.vp__failed') as HTMLAnchorElement;
+      expect(tile.getAttribute('href')).toBe('https://www.instagram.com/reel/Cabc123_-x/');
+      expect(tile.target).toBe('_blank');
+      expect(tile.textContent).toContain('video.blocked');
+      expect(players()[1].querySelector('a.vp__out')).toBeNull();
+    });
+
+    it('is left alone when Instagram says its height, even late', async () => {
+      const frame = players()[1].querySelector('iframe')!;
+      frame.dispatchEvent(new Event('load'));
+      await wait(60);
+      await fixture.whenStable();
+      expect(players()[1].querySelector('a.vp__failed')).not.toBeNull();
+      window.dispatchEvent(new MessageEvent('message', {
+        origin: 'https://www.instagram.com',
+        source: frame.contentWindow,
+        data: JSON.stringify({ type: 'MEASURE', details: { height: 600 } }),
+      }));
+      await fixture.whenStable();
+      expect(players()[1].querySelector('a.vp__failed')).toBeNull();
+      expect(players()[1].querySelector('a.vp__out')).not.toBeNull();
+    });
   });
 
   it('pressing play puts the player\'s own frame in place of the button', async () => {

@@ -34,7 +34,20 @@ export class VideoStage {
              reel's picture, and its one press plays the reel here or, where Instagram allows
              no playing on other sites, opens it on Instagram -->
         <iframe [src]="frame()" [title]="title()" loading="lazy" scrolling="no" allow="encrypted-media; picture-in-picture; fullscreen"
-          allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          allowfullscreen referrerpolicy="strict-origin-when-cross-origin" (load)="frameLoaded()"></iframe>
+        @if (failed()) {
+          <!-- the frame loaded but Instagram never spoke: it refused this browser (a blocker, a login
+               wall), and the frame shows the browser's grey error page. The reel is one press away. -->
+          <a class="vp__failed" [href]="link().url" target="_blank" rel="noopener nofollow ugc">
+            <svg class="vp__glyph" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" />
+            </svg>
+            <span class="vp__note">{{ 'video.blocked' | translate }}</span>
+            <span class="vp__go">{{ 'video.open.instagram' | translate }}</span>
+          </a>
+        }
       } @else if (playing()) {
         <iframe [src]="frame()" [title]="title()" tabindex="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -51,7 +64,9 @@ export class VideoStage {
         </button>
       }
     </div>
-    <a class="vp__out" [href]="link().url" target="_blank" rel="noopener nofollow ugc">{{ 'video.open.' + link().provider | translate }}</a>
+    @if (!failed()) {
+      <a class="vp__out" [href]="link().url" target="_blank" rel="noopener nofollow ugc">{{ 'video.open.' + link().provider | translate }}</a>
+    }
   `,
   styles: `
     :host {
@@ -150,6 +165,50 @@ export class VideoStage {
       outline-offset: -6px;
     }
 
+    // over Instagram's refused frame, the same size, so nothing below it moves
+    .vp__failed {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-3, 0.75rem);
+      padding: var(--space-5, 1.5rem);
+      background: var(--ink, #302b2d);
+      color: var(--paper-white, #fff);
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .vp__note {
+      font-size: var(--fs-small, 0.875rem);
+      opacity: 0.85;
+    }
+
+    .vp__go {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 var(--space-5, 1.5rem);
+      border-radius: 999px;
+      background: var(--paper-white, #fff);
+      color: var(--ink, #302b2d);
+      font-size: var(--fs-small, 0.875rem);
+      font-weight: var(--fw-medium, 500);
+      transition: transform var(--dur-fast, 150ms) var(--ease-out, ease-out);
+    }
+
+    .vp__failed:hover .vp__go,
+    .vp__failed:focus-visible .vp__go {
+      transform: scale(1.04);
+    }
+
+    .vp__failed:focus-visible {
+      outline: 3px solid var(--paper-white, #fff);
+      outline-offset: -6px;
+    }
+
     .vp__out {
       display: inline-block;
       margin-top: var(--space-2, 0.5rem);
@@ -173,6 +232,7 @@ export class VideoStage {
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .vp__go,
       .vp__play,
       .vp__start img {
         transition: none;
@@ -226,12 +286,43 @@ export class VideoPlayer implements OnDestroy {
         }
         const message = data as { type?: unknown; details?: { height?: unknown } } | null;
         const h = message?.type === 'MEASURE' ? message.details?.height : undefined;
+        if (message?.type === 'MEASURE') this.spoke();
         if (typeof h === 'number' && h >= 200 && h <= 2000) this.height.set(Math.round(h));
       };
       window.addEventListener('message', onMessage);
-      destroyRef.onDestroy(() => window.removeEventListener('message', onMessage));
+      destroyRef.onDestroy(() => {
+        window.removeEventListener('message', onMessage);
+        clearTimeout(this.silence);
+      });
     });
   }
+
+  /**
+   * Instagram's frame refused (2026-12-07, Beka's PC: the browser's grey "might be temporarily
+   * down" page in the frame, while his laptop played the same reel). Instagram sometimes answers a
+   * browser with its login page, which may not be framed, and blockers stop its frames too. We
+   * can't see inside the frame, but a working one says its height within moments of loading; a
+   * refused one never does.
+   */
+  protected readonly failed = signal(false);
+  private heard = false;
+  private silence: ReturnType<typeof setTimeout> | undefined;
+
+  protected frameLoaded(): void {
+    clearTimeout(this.silence);
+    if (this.heard) return;
+    this.silence = setTimeout(() => this.failed.set(!this.heard), VideoPlayer.SILENCE_MS);
+  }
+
+  /** Instagram spoke after all (a slow connection): its frame comes back. */
+  private spoke(): void {
+    this.heard = true;
+    clearTimeout(this.silence);
+    this.failed.set(false);
+  }
+
+  /** How long a loaded Instagram frame may stay silent before it counts as refused. */
+  static SILENCE_MS = 4000;
 
   protected pictureLoaded(event: Event): void {
     this.judge(event.target as HTMLImageElement);

@@ -2638,6 +2638,7 @@
   },
   "video": {
     "play": "ვიდეოს ჩართვა",
+    "blocked": "ვიდეო აქ ვერ ჩაიტვირთა",
     "open": {
       "youtube": "გახსენი YouTube-ზე",
       "instagram": "გახსენი Instagram-ზე"
