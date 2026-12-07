@@ -56,6 +56,9 @@ public class VendorsController : ControllerBase
         ["350plus"] = (350, int.MaxValue),
     };
 
+    /// <summary>How many photos a catalog card can flip through; the rest are on the profile.</summary>
+    private const int CardPhotoCount = 5;
+
     /// <summary>
     /// List approved vendors with optional filters (the catalog, PROPOSALS.md P2). Every filter
     /// is optional; unknown values are ignored rather than rejected, so an old or hand-edited
@@ -149,8 +152,9 @@ public class VendorsController : ControllerBase
         };
 
         // Project in SQL instead of materializing entity graphs: review aggregates are
-        // computed by Postgres (bodies never leave the DB), and only the cover photo is
-        // fetched — every list consumer (cards, budget picker) renders photos[0] only.
+        // computed by Postgres (bodies never leave the DB), and only the first few photos are
+        // fetched: the catalog card lets a couple flip through them (2026-12-07); every other
+        // list consumer (budget picker) renders photos[0] only.
         var rows = await ordered
             .ThenBy(v => v.Name)
             .Select(v => new
@@ -171,10 +175,11 @@ public class VendorsController : ControllerBase
                 v.Phone,
                 v.Whatsapp,
                 v.MapUrl,
-                FirstPhoto = v.Photos
+                Photos = v.Photos
                     .OrderBy(p => p.SortOrder)
-                    .Select(p => new { p.Id, p.Url, p.AltText, p.IsRealWedding })
-                    .FirstOrDefault(),
+                    .Take(CardPhotoCount)
+                    .Select(p => new VendorPhotoDto(p.Id, p.Url, p.AltText, p.IsRealWedding))
+                    .ToList(),
                 v.IsFeatured,
                 ReviewCount = v.Reviews.Count(),
                 AvgRating = v.Reviews.Average(r => (double?)r.Rating),
@@ -209,9 +214,7 @@ public class VendorsController : ControllerBase
             r.Phone,
             r.Whatsapp,
             r.MapUrl,
-            r.FirstPhoto is null
-                ? Array.Empty<VendorPhotoDto>()
-                : new[] { new VendorPhotoDto(r.FirstPhoto.Id, r.FirstPhoto.Url, r.FirstPhoto.AltText, r.FirstPhoto.IsRealWedding) },
+            r.Photos.ToArray(),
             r.IsFeatured,
             r.ReviewCount == 0 || r.AvgRating is null ? null : Math.Round(r.AvgRating.Value, 1),
             r.ReviewCount,

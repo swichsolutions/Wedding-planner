@@ -2,16 +2,54 @@
   <!-- The same destination as the name below, which is the card's one link for keyboards and
        screen readers: this one had no name when the vendor has no photo, and doubled every
        tab stop when it has. A click or tap on the photo still opens the profile. -->
-  <a class="vendor-card__media" aria-hidden="true" tabindex="-1" [attr.title]="linkTitle()"
-    [routerLink]="['/', vendor().categorySlug, vendor().citySlug, vendor().slug]">
-    @if (vendor().photos[0]; as photo) {
-      <img [src]="cover() ?? photo.url" [alt]="photo.alt" [attr.loading]="eager() ? 'eager' : 'lazy'"
-        [attr.fetchpriority]="priority() ? 'high' : null" width="700" height="875" />
-    } @else {
-      <!-- no photo yet: the name's first letter on the card's own fill, not an empty white box -->
-      <span class="vendor-card__blank">{{ initial() }}</span>
+  <div class="vendor-card__frame" (pointerenter)="loadAhead(1)">
+    <a class="vendor-card__media" aria-hidden="true" tabindex="-1" [attr.title]="linkTitle()"
+      [routerLink]="['/', vendor().categorySlug, vendor().citySlug, vendor().slug]">
+      @if (photos().length) {
+        <!-- The card's first few photos in one row the browser scrolls (a swipe on a phone, the
+             arrows on a computer); a click on any of them opens the profile. Photos past the
+             next one aren't fetched until the couple flips towards them. -->
+        <div class="vendor-card__track" #track appScrollSettled (scrollSettled)="onSettled($event)">
+          @for (photo of photos(); track photo.id; let i = $index) {
+            <span class="vendor-card__slide">
+              @if (i <= loadedUpTo()) {
+                <img [src]="sized(photo.url)" [alt]="photo.alt"
+                  [attr.loading]="i === 0 && eager() ? 'eager' : 'lazy'"
+                  [attr.fetchpriority]="i === 0 && priority() ? 'high' : null" width="700" height="875" />
+              }
+            </span>
+          }
+        </div>
+      } @else {
+        <!-- no photo yet: the name's first letter on the card's own fill, not an empty white box -->
+        <span class="vendor-card__blank">{{ initial() }}</span>
+      }
+    </a>
+
+    @if (photos().length > 1) {
+      <!-- Mouse only (a finger swipes): the photos are hidden from keyboards and screen readers
+           like the photo link itself, so a long list doesn't gain two tab stops per card. -->
+      @if (shown() > 0) {
+        <button type="button" class="vendor-card__nav vendor-card__nav--prev" tabindex="-1"
+          aria-hidden="true" [attr.title]="'gallery.prev' | translate" (click)="go(shown() - 1)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+        </button>
+      }
+      @if (shown() < photos().length - 1) {
+        <button type="button" class="vendor-card__nav vendor-card__nav--next" tabindex="-1"
+          aria-hidden="true" [attr.title]="'gallery.next' | translate" (click)="go(shown() + 1)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      }
+      <span class="vendor-card__dots" aria-hidden="true">
+        @for (photo of photos(); track photo.id; let i = $index) {
+          <span class="vendor-card__dot" [class.is-on]="i === shown()"></span>
+        }
+      </span>
     }
-  </a>
+  </div>
 
   @if (inBudget()) {
     <span class="vendor-card__inlist" [attr.title]="'featured.inBudget' | translate">

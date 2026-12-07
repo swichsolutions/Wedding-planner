@@ -7,6 +7,11 @@
 .vendor-card {
   position: relative;
 
+  // the photo, its arrows and its dots; the arrows sit in the middle of the photo, not the card
+  &__frame {
+    position: relative;
+  }
+
   &__media {
     display: block;
     container-type: inline-size; // the blank card's letter is sized from the card's width
@@ -15,12 +20,103 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-xs);
     transition: box-shadow var(--dur-base) var(--ease-out);
+  }
+
+  // one photo per stop; a swipe moves the row sideways only, never the page as well
+  &__track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &__slide {
+    flex: 0 0 100%;
+    height: 100%;
+    overflow: hidden; // the hover zoom stays inside its own photo
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    background: var(--ivory-deep, #f0ece6); // while the next photo loads
 
     img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       transition: transform var(--dur-slow) var(--ease-out);
+    }
+  }
+
+  &__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: none; // a finger swipes instead
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink, #302b2d);
+    cursor: pointer;
+    box-shadow: var(--shadow-xs);
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity var(--dur-fast) var(--ease-out),
+      background var(--dur-fast) var(--ease-out);
+
+    @media (hover: hover) and (pointer: fine) {
+      display: grid;
+    }
+
+    &:hover {
+      background: #fff;
+    }
+
+    &--prev {
+      left: var(--space-3);
+    }
+
+    &--next {
+      right: var(--space-3);
+    }
+  }
+
+  &:hover &__nav {
+    opacity: 1;
+  }
+
+  // how many photos, and which one: small white dots over the photo's foot
+  &__dots {
+    position: absolute;
+    left: 50%;
+    bottom: var(--space-3);
+    z-index: 2;
+    display: flex;
+    gap: 5px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  &__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.3);
+    transition: background var(--dur-fast) var(--ease-out);
+
+    &.is-on {
+      background: #fff;
     }
   }
 
@@ -43,7 +139,7 @@
     box-shadow: var(--shadow-md);
   }
 
-  &:hover &__media img {
+  &:hover &__slide img {
     transform: scale(1.045);
   }
 

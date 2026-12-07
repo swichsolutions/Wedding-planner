@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
@@ -11,11 +11,12 @@ import { AuthService } from '../../core/auth.service';
 import { sizedImage } from '../../core/images';
 import { formatGel } from '../../core/money';
 import { nameInitial } from '../../core/name-initial';
+import { ScrollSettled } from '../../core/scroll-settled.directive';
 
 /** Photo-forward vendor card — the workhorse pattern reused on home + browse. */
 @Component({
   selector: 'app-vendor-card',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, ScrollSettled],
   templateUrl: './vendor-card.html',
   styleUrl: './vendor-card.scss',
 })
@@ -34,8 +35,43 @@ export class VendorCard {
   });
   /** The name's first letter, shown where the photo would be while a vendor has none. */
   protected readonly initial = computed(() => nameInitial(this.vendor().name));
-  /** The cover at the card's size (about 350px wide, twice that on a phone's screen), not the stored 2560px. */
-  protected readonly cover = computed(() => sizedImage(this.vendor().photos[0]?.url, 800));
+  /** The photos the card flips through (the catalog list sends the first five). */
+  protected readonly photos = computed(() => this.vendor().photos);
+  /** The photo the card shows now. */
+  protected readonly shown = signal(0);
+  /** Photos up to this one are fetched: the cover at first, the next one once a pointer is on
+   *  the card, and always one past the photo shown, so a flip never lands on an empty frame. */
+  protected readonly loadedUpTo = signal(0);
+  private readonly track = viewChild<ElementRef<HTMLElement>>('track');
+
+  /** A photo at the card's size (about 350px wide, twice that on a phone's screen), not the stored 2560px. */
+  protected sized(url: string): string | null {
+    return sizedImage(url, 800);
+  }
+
+  protected loadAhead(upTo: number): void {
+    const last = this.photos().length - 1;
+    const target = Math.min(upTo, last);
+    if (target > this.loadedUpTo()) this.loadedUpTo.set(target);
+  }
+
+  /** An arrow: slide the row to photo `i`. */
+  protected go(i: number): void {
+    const row = this.track()?.nativeElement;
+    if (!row) return;
+    const target = Math.max(0, Math.min(i, this.photos().length - 1));
+    this.loadAhead(target + 1);
+    this.shown.set(target);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollTo({ left: target * row.clientWidth, behavior: still ? 'auto' : 'smooth' });
+  }
+
+  /** The row came to rest (a swipe, a trackpad, or an arrow's slide ending). */
+  protected onSettled(row: HTMLElement): void {
+    const i = row.clientWidth ? Math.round(row.scrollLeft / row.clientWidth) : 0;
+    this.shown.set(i);
+    this.loadAhead(i + 1);
+  }
   /** The profile link's tooltip: what the name alone doesn't say (category and city). */
   protected readonly linkTitle = computed(() => {
     const v = this.vendor();
