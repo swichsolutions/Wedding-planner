@@ -28,16 +28,17 @@ export class VideoStage {
   imports: [TranslatePipe],
   template: `
     <div class="vp" [class.vp--tall]="link().vertical" [class.vp--instagram]="link().provider === 'instagram'"
-      [class.vp--measured]="height() !== null" [style.height.px]="height()">
+      [class.vp--measured]="height() !== null && !failed()" [style.height.px]="failed() ? null : height()">
       @if (link().provider === 'instagram') {
         <!-- Instagram's own frame at once, loaded only when it nears the screen: it shows the
              reel's picture, and its one press plays the reel here or, where Instagram allows
              no playing on other sites, opens it on Instagram -->
         <iframe [src]="frame()" [title]="title()" loading="lazy" scrolling="no" allow="encrypted-media; picture-in-picture; fullscreen"
-          allowfullscreen referrerpolicy="strict-origin-when-cross-origin" (load)="frameLoaded()"></iframe>
+          allowfullscreen referrerpolicy="strict-origin-when-cross-origin" (load)="frameLoaded()" [inert]="failed()"></iframe>
         @if (failed()) {
-          <!-- the frame loaded but Instagram never spoke: it refused this browser (a blocker, a login
-               wall), and the frame shows the browser's grey error page. The reel is one press away. -->
+          <!-- Instagram refused this browser (the frame shows the browser's grey error page), or it
+               draws this reel wrongly (a landscape reel: its own bar over the video). The reel is
+               one press away. -->
           <a class="vp__failed" [href]="link().url" target="_blank" rel="noopener nofollow ugc">
             <svg class="vp__glyph" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -287,7 +288,10 @@ export class VideoPlayer implements OnDestroy {
         const message = data as { type?: unknown; details?: { height?: unknown } } | null;
         const h = message?.type === 'MEASURE' ? message.details?.height : undefined;
         if (message?.type === 'MEASURE') this.spoke();
-        if (typeof h === 'number' && h >= 200 && h <= 2000) this.height.set(Math.round(h));
+        if (typeof h === 'number' && h >= 200 && h <= 2000) {
+          this.height.set(Math.round(h));
+          this.misdrawn.set(this.link().url.includes('/reel/') && h < frame.clientWidth * 0.75 + 180);
+        }
       };
       window.addEventListener('message', onMessage);
       destroyRef.onDestroy(() => {
@@ -304,21 +308,35 @@ export class VideoPlayer implements OnDestroy {
    * can't see inside the frame, but a working one says its height within moments of loading; a
    * refused one never does.
    */
-  protected readonly failed = signal(false);
+  private readonly silent = signal(false);
+
+  /**
+   * Instagram draws a landscape reel wrongly (2026-12-07, Saguramo Party House's reel): it sizes
+   * the picture as landscape and the video as 4:5, so its "View more on Instagram" bar lands on the
+   * video and stays there while it plays. It happens on Instagram's own embed page too, so nothing
+   * we do to the frame helps. What it says of its height gives it away: a reel drawn properly is at
+   * least about as tall as wide below its 54px header, ~208px of header and buttons around the
+   * picture; a landscape one is ~0.56 of the width plus those. Only reels: a landscape photo post
+   * is drawn fine.
+   */
+  private readonly misdrawn = signal(false);
+
+  /** Instagram's frame can't show the video properly here: our tile with a link goes over it. */
+  protected readonly failed = computed(() => this.silent() || this.misdrawn());
   private heard = false;
   private silence: ReturnType<typeof setTimeout> | undefined;
 
   protected frameLoaded(): void {
     clearTimeout(this.silence);
     if (this.heard) return;
-    this.silence = setTimeout(() => this.failed.set(!this.heard), VideoPlayer.SILENCE_MS);
+    this.silence = setTimeout(() => this.silent.set(!this.heard), VideoPlayer.SILENCE_MS);
   }
 
   /** Instagram spoke after all (a slow connection): its frame comes back. */
   private spoke(): void {
     this.heard = true;
     clearTimeout(this.silence);
-    this.failed.set(false);
+    this.silent.set(false);
   }
 
   /** How long a loaded Instagram frame may stay silent before it counts as refused. */

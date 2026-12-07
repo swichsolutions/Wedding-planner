@@ -82,6 +82,27 @@ describe('VideoPlayer', () => {
     });
   });
 
+  describe('a reel Instagram draws wrongly (a landscape reel: its bar over the video)', () => {
+    const measure = (frame: HTMLIFrameElement, height: number) =>
+      window.dispatchEvent(new MessageEvent('message', {
+        origin: 'https://www.instagram.com',
+        source: frame.contentWindow,
+        data: JSON.stringify({ type: 'MEASURE', details: { height } }),
+      }));
+
+    it('gets the tile when Instagram says it is landscape-short, and not when it is a proper reel', async () => {
+      const frame = players()[1].querySelector('iframe')!;
+      Object.defineProperty(frame, 'clientWidth', { value: 320 });
+      measure(frame, 388); // Saguramo's landscape reel at 320px
+      await fixture.whenStable();
+      expect(players()[1].querySelector('a.vp__failed')).not.toBeNull();
+      expect(players()[1].querySelector('iframe')!.inert).toBe(true);
+      measure(frame, 608); // Unisoni's reel at 320px
+      await fixture.whenStable();
+      expect(players()[1].querySelector('a.vp__failed')).toBeNull();
+    });
+  });
+
   it('pressing play puts the player\'s own frame in place of the button', async () => {
     (players()[0].querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
