@@ -25,7 +25,7 @@ import { authInterceptor } from './core/auth.interceptor';
  * reviews (they mark the visitor's own), not the invitation search or a personal RSVP link, and
  * nothing under /api/planning, /api/plan, /api/account, /api/vendor/me or /api/admin. */
 const SAME_FOR_EVERYONE =
-  /\/api\/(?:vendors(?:\/(?:categories|pairings|[^/]+\/[^/]+\/[^/]+))?|content(?:\/[^/]+\/[^/]+)?|sites\/(?!search$)[^/]+)$/;
+  /\/api\/(?:vendors(?:\/(?:categories|pairings|[^/]+\/[^/]+\/[^/]+))?|content(?:\/[^/]+\/[^/]+)?|catalog\/text|sites\/(?!search$)[^/]+)$/;
 
 /**
  * Which server-fetched answers the browser may reuse on a hard load instead of asking again.

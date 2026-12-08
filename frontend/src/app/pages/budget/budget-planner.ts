@@ -21,6 +21,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { AuthService, safeStorageGet, safeStorageSet } from '../../core/auth.service';
 import { BUDGET_CATEGORIES, suggestedAllocation } from '../../core/budget';
 import {
@@ -375,7 +376,7 @@ export class BudgetPlanner {
   constructor() {
     const brand = this.translate.instant('brand.name');
     // the search title names what people type („ქორწილის ხარჯები", 2026-11-16); the heading stays
-    inject(Title).setTitle(`${this.translate.instant('budgetPage.seoTitle')} | ${brand}`);
+    inject(Title).setTitle(seoTitle(this.translate.instant('budgetPage.seoTitle'), brand));
     inject(Meta).updateTag({
       name: 'description',
       content: this.translate.instant('budgetPage.subtitle'),

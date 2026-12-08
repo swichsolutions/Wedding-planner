@@ -11,6 +11,7 @@ import {
   CdkDropListGroup,
 } from '@angular/cdk/drag-drop';
 
+import { seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
 import { AuthService } from '../../core/auth.service';
 import { Guest, GuestFamily, GuestService } from '../../core/guest.service';
@@ -193,7 +194,7 @@ export class SeatingChart {
   protected readonly renamingTableId = signal<number | null>(null);
 
   constructor() {
-    inject(Title).setTitle(`${this.t.instant('seatingPage.title')} | ${this.t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(this.t.instant('seatingPage.title'), this.t.instant('brand.name')));
     inject(Meta).updateTag({ name: 'description', content: this.t.instant('seatingPage.subtitle') });
 
     effect(() => {

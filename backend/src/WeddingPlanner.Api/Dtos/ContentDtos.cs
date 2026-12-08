@@ -29,6 +29,9 @@ public record ContentDetailDto(
     string? BodyEn,
     string? MetaDescriptionKa,
     string? MetaDescriptionEn,
+    string? SeoTitleKa,
+    string? SeoTitleEn,
+    string? CategorySlug,
     string? ActionPath,
     string? ActionLabelKa,
     string? ActionLabelEn,
@@ -65,6 +68,9 @@ public record AdminContentDto(
     string? BodyEn,
     string? MetaDescriptionKa,
     string? MetaDescriptionEn,
+    string? SeoTitleKa,
+    string? SeoTitleEn,
+    string? CategorySlug,
     string? ActionPath,
     string? ActionLabelKa,
     string? ActionLabelEn,
@@ -94,6 +100,11 @@ public class SaveContentDto
     [MaxLength(100_000)] public string? BodyEn { get; set; }
     [MaxLength(320)] public string? MetaDescriptionKa { get; set; }
     [MaxLength(320)] public string? MetaDescriptionEn { get; set; }
+    /// <summary>A short title for search results; the headline stays the heading.</summary>
+    [MaxLength(120)] public string? SeoTitleKa { get; set; }
+    [MaxLength(120)] public string? SeoTitleEn { get; set; }
+    /// <summary>The catalog category the page is about (a category slug), if one.</summary>
+    [MaxLength(60)] public string? CategorySlug { get; set; }
 
     [MaxLength(300)] public string? ActionPath { get; set; }
     [MaxLength(80)] public string? ActionLabelKa { get; set; }

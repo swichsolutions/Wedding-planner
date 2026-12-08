@@ -12,13 +12,14 @@ import { LanguageService } from '../../i18n/language.service';
 import { GROUPS, categoriesIn, categoryKey } from '../../core/catalog';
 import { formatDate, todayIso } from '../../core/dates';
 import { AdminContent } from './admin-content';
+import { AdminCatalogText } from './admin-catalog-text';
 
-type AdminTab = 'vendors' | 'content' | 'claims' | 'emails';
-const TABS: AdminTab[] = ['vendors', 'content', 'claims', 'emails'];
+type AdminTab = 'vendors' | 'content' | 'catalogText' | 'claims' | 'emails';
+const TABS: AdminTab[] = ['vendors', 'content', 'catalogText', 'claims', 'emails'];
 
 @Component({
   selector: 'app-admin',
-  imports: [TranslatePipe, RouterLink, ReactiveFormsModule, AdminContent],
+  imports: [TranslatePipe, RouterLink, ReactiveFormsModule, AdminCatalogText, AdminContent],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
   host: { class: 'theme-brand' },
@@ -85,11 +86,16 @@ export class Admin {
   );
 
   private readonly contentEditor = viewChild(AdminContent);
+  private readonly catalogTextEditor = viewChild(AdminCatalogText);
 
   protected async setTab(tab: AdminTab): Promise<void> {
     // Leaving the content tab destroys its editor: an unsaved article gets the same question as "Back".
     if (this.tab() === 'content' && tab !== 'content') {
       const editor = this.contentEditor();
+      if (editor && !(await editor.confirmDiscard())) return;
+    }
+    if (this.tab() === 'catalogText' && tab !== 'catalogText') {
+      const editor = this.catalogTextEditor();
       if (editor && !(await editor.confirmDiscard())) return;
     }
     this.tab.set(tab);

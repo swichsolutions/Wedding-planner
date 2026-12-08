@@ -8,10 +8,12 @@
     <!-- one example's own page names its day (2026-11-16): the three no longer share one heading -->
     @if (slug()) {
       <h1 class="sc__title">{{ 'schedules.oneTitle' | translate: { name: active().title } }}</h1>
+      <!-- the day's own summary, so the four pages don't open with the same sentence -->
+      <p class="sc__lead">{{ active().summary }}</p>
     } @else {
       <h1 class="sc__title">{{ 'schedules.title' | translate }}</h1>
+      <p class="sc__lead">{{ 'schedules.leadShort' | translate }}</p>
     }
-    <p class="sc__lead">{{ 'schedules.leadShort' | translate }}</p>
   </header>
 
   @let s = active();
@@ -22,13 +24,29 @@
       <app-day-scenarios [active]="s.key" [links]="true" />
     </section>
 
+    @if (!slug()) {
+      <!-- the overview (/ganrigebi): each day in a few lines, its own page for the detail -->
+      <section class="sc__step">
+        <h2 class="sc__step-h"><span class="sc__n" aria-hidden="true">2</span>{{ 'schedules.compare' | translate }}</h2>
+        <ul class="sc__overview" role="list">
+          @for (o of overview(); track o.key) {
+            <li class="sc__ov">
+              <h3 class="sc__ov-title"><a [routerLink]="o.path">{{ o.title }}</a></h3>
+              <p class="sc__ov-meta num">{{ o.first }}–{{ o.last }} · {{ 'schedules.hours' | translate: { n: o.hours } }} · {{ 'schedules.items' | translate: { n: o.items } }}</p>
+              <p class="sc__ov-summary">{{ o.summary }}</p>
+              <p class="sc__ov-moments num">{{ o.moments }}</p>
+              <a class="link-arrow" [routerLink]="o.path">{{ 'schedules.open' | translate }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
     <!-- 2 · the day as a picture: the axis with the big moments on it -->
     <section class="sc__step">
       <h2 class="sc__step-h"><span class="sc__n" aria-hidden="true">2</span>{{ 'schedules.step2' | translate }}</h2>
       <div class="sc__board">
         <app-day-bar [scenario]="s.key" />
       </div>
-      <p class="sc__summary">{{ s.summary }}</p>
     </section>
 
     <!-- 3 · every moment, for whoever wants the detail -->
@@ -58,10 +76,11 @@
         <p class="sc__note">{{ s.note }}</p>
       }
     </section>
+    }
 
     <div class="sc__cta">
-      <!-- vendors and admins have no wedding day to fill -->
-      @if (!auth.isAuthenticated() || auth.isCouple()) {
+      <!-- vendors and admins have no wedding day to fill; the overview names no single day to use -->
+      @if (slug() && (!auth.isAuthenticated() || auth.isCouple())) {
         <button type="button" class="btn btn--primary btn--lg" (click)="use()">{{ 'schedules.use' | translate }}</button>
       }
       <app-share-button [title]="s.title" />

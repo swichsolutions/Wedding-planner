@@ -35,7 +35,36 @@ Each profile has photos, a starting price, the areas served and contact details.
 - [Beauty and preparation](https://weddingplanner.ge/silamaze-da-momzadeba)
 - [Other services: transport, printed invitations, coordinators](https://weddingplanner.ge/skhva-momsakhurebebi)
 
-A single category has its own page, e.g. [wedding venues](https://weddingplanner.ge/darbazi) or [photographers](https://weddingplanner.ge/fotografi), and a category in one city another, e.g. [photographers in Tbilisi](https://weddingplanner.ge/fotografi/tbilisi).
+Every category has its own page, and a category in one city another, e.g. [photographers in Tbilisi](https://weddingplanner.ge/fotografi/tbilisi). The categories:
+
+- [Wedding venues and banquet halls](https://weddingplanner.ge/darbazi)
+- [Catering](https://weddingplanner.ge/keiteringi)
+- [Civil ceremony venues](https://weddingplanner.ge/khelis-motseris-sivrtse)
+- [Wedding photographers](https://weddingplanner.ge/fotografi)
+- [Wedding videographers](https://weddingplanner.ge/videografi)
+- [Wedding decorators](https://weddingplanner.ge/dekori)
+- [Florists](https://weddingplanner.ge/floristi)
+- [Furniture and equipment rental](https://weddingplanner.ge/inventari)
+- [Bands and DJs](https://weddingplanner.ge/musika)
+- [Tamadas (toastmasters)](https://weddingplanner.ge/tamada)
+- [Hosts and MCs](https://weddingplanner.ge/tsamqvani)
+- [Entertainment programmes](https://weddingplanner.ge/gasartobi)
+- [Wedding cakes](https://weddingplanner.ge/torti)
+- [Desserts and sweet tables](https://weddingplanner.ge/tkbileuli)
+- [Wedding dresses](https://weddingplanner.ge/kaba)
+- [Suits](https://weddingplanner.ge/kostiumi)
+- [Wedding shoes](https://weddingplanner.ge/pekhsatsmeli)
+- [Accessories](https://weddingplanner.ge/aksesuarebi)
+- [Rings and jewellery](https://weddingplanner.ge/bechdebi)
+- [Make-up artists](https://weddingplanner.ge/makiaji)
+- [Hair stylists](https://weddingplanner.ge/tmis-stili)
+- [Manicure](https://weddingplanner.ge/manikiuri)
+- [Beauty salons](https://weddingplanner.ge/saloni)
+- [Beauty treatments](https://weddingplanner.ge/movla)
+- [Wedding car rental](https://weddingplanner.ge/transporti)
+- [Car decoration](https://weddingplanner.ge/manqanis-gaformeba)
+- [Printed invitations](https://weddingplanner.ge/bechduri-mosatsvevebi)
+- [Wedding-day coordinators](https://weddingplanner.ge/koordinatori)
 
 ## Advice (in Georgian)
 

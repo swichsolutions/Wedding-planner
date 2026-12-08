@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
 import { Observable, catchError, map, of, throwError, timeout } from 'rxjs';
 
 import { environment } from '../../environments/environment';
@@ -38,6 +39,12 @@ export interface CategoryStat {
 export class VendorService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBaseUrl;
+  /**
+   * How long a request may take. On the server a slow API would hold the whole page up (the
+   * reader, the crawler and the Worker's CPU time); the page answers 503 instead and is rendered
+   * again on the next visit. In the browser the usual patience.
+   */
+  private readonly limitMs = isPlatformServer(inject(PLATFORM_ID)) ? 4000 : 20000;
 
   list(filter: VendorFilter = {}): Observable<Vendor[]> {
     let params = new HttpParams();
@@ -57,7 +64,7 @@ export class VendorService {
 
     return this.http
       .get<VendorDto[]>(`${this.base}/api/vendors`, { params })
-      .pipe(map((dtos) => dtos.map(toVendor)));
+      .pipe(timeout(this.limitMs), map((dtos) => dtos.map(toVendor)));
   }
 
   /** Home-page row — decorative, so it degrades to empty (row hides) on error. */
@@ -102,7 +109,7 @@ export class VendorService {
    * the links are essential (they usually degrade to hidden rows).
    */
   pairings(): Observable<Pairing[]> {
-    return this.http.get<Pairing[]>(`${this.base}/api/vendors/pairings`);
+    return this.http.get<Pairing[]>(`${this.base}/api/vendors/pairings`).pipe(timeout(this.limitMs));
   }
 
   /**
@@ -122,6 +129,7 @@ export class VendorService {
     return this.http
       .get<VendorDto>(`${this.base}/api/vendors/${categorySlug}/${citySlug}/${slug}`)
       .pipe(
+        timeout(this.limitMs),
         map((dto): Vendor | undefined => toVendor(dto)),
         catchError((err: HttpErrorResponse) =>
           err.status === 404 ? of(undefined) : throwError(() => err),

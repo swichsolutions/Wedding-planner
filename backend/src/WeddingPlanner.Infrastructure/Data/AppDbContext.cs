@@ -32,6 +32,7 @@ public class AppDbContext : IdentityDbContext<AppUser>, IDataProtectionKeyContex
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
     public DbSet<ContentPhoto> ContentPhotos => Set<ContentPhoto>();
     public DbSet<ContentCredit> ContentCredits => Set<ContentCredit>();
+    public DbSet<CatalogText> CatalogTexts => Set<CatalogText>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<Guest> Guests => Set<Guest>();
     public DbSet<GuestFamily> GuestFamilies => Set<GuestFamily>();
@@ -446,6 +447,21 @@ public class AppDbContext : IdentityDbContext<AppUser>, IDataProtectionKeyContex
         });
 
         // ---- ContentPage (+ photos, credits) ----
+        // ---- CatalogText: a catalog page's editorial text, written in the admin panel ----
+        b.Entity<CatalogText>(e =>
+        {
+            e.HasIndex(x => new { x.Scope, x.Key }).IsUnique();
+            e.Property(x => x.Key).HasMaxLength(250).IsRequired();
+            e.Property(x => x.IntroKa).HasMaxLength(6000);
+            e.Property(x => x.IntroEn).HasMaxLength(6000);
+            e.Property(x => x.SeoTitleKa).HasMaxLength(120);
+            e.Property(x => x.SeoTitleEn).HasMaxLength(120);
+            e.Property(x => x.MetaDescriptionKa).HasMaxLength(320);
+            e.Property(x => x.MetaDescriptionEn).HasMaxLength(320);
+            // the questions as one JSON column (jsonb): always read and written whole with the page
+            e.OwnsMany(x => x.Faqs, f => f.ToJson());
+        });
+
         b.Entity<ContentPage>(e =>
         {
             // URLs are per section (/rchevebi/blogi/x, /rchevebi/shtagoneba/x), so slugs are unique per type.
@@ -461,6 +477,10 @@ public class AppDbContext : IdentityDbContext<AppUser>, IDataProtectionKeyContex
             e.Property(x => x.BodyEn).HasMaxLength(100_000);
             e.Property(x => x.MetaDescriptionKa).HasMaxLength(320);
             e.Property(x => x.MetaDescriptionEn).HasMaxLength(320);
+            e.Property(x => x.SeoTitleKa).HasMaxLength(120);
+            e.Property(x => x.SeoTitleEn).HasMaxLength(120);
+            e.Property(x => x.CategorySlug).HasMaxLength(60);
+            e.HasIndex(x => x.CategorySlug); // a category page asks for its pages
             e.Property(x => x.ActionPath).HasMaxLength(300);
             e.Property(x => x.ActionLabelKa).HasMaxLength(80);
             e.Property(x => x.ActionLabelEn).HasMaxLength(80);

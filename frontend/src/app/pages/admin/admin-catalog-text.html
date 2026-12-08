@@ -1,0 +1,211 @@
+@if (!editing()) {
+  <!-- ======================= the pages ======================= -->
+  <p class="ac-hint act-intro">{{ 'adminCatalogText.hint' | translate }}</p>
+
+  @if (loadError()) {
+    <div class="ac-error" role="alert">
+      {{ 'dash.loadError' | translate }}
+      <button type="button" class="btn btn--ghost" (click)="load()">
+        {{ 'vendors.retry' | translate }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="ac-muted">{{ 'common.loading' | translate }}</p>
+  } @else {
+    @for (section of sections(); track section.title) {
+      @if (section.entries.length) {
+        <h2 class="act-h2">{{ section.title }}</h2>
+        <ul class="ac-list" role="list">
+          @for (p of section.entries; track p.scope + ':' + p.key) {
+            <li>
+              <button type="button" class="ac-row" (click)="open(p)">
+                <span class="ac-row__main">
+                  <strong class="ac-row__title">{{ p.label }}</strong>
+                  <span class="ac-row__sub">
+                    <code>/{{ p.key }}</code>
+                    @if (p.row; as row) {
+                      ·
+                      {{
+                        (row.hasIntro ? 'adminCatalogText.hasIntro' : 'adminCatalogText.noIntro')
+                          | translate
+                      }}
+                      · {{ 'adminCatalogText.faqCount' | translate: { n: row.faqCount } }} ·
+                      {{ formatDate(row.updatedAt) }}
+                    } @else {
+                      ·
+                      <span class="act-missing">{{ 'adminCatalogText.missing' | translate }}</span>
+                    }
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+} @else {
+  <!-- ======================= the editor ======================= -->
+  <div class="act-head">
+    <button type="button" class="ac-link" (click)="back()">
+      ← {{ 'adminCatalogText.back' | translate }}
+    </button>
+    <h2 class="act-title">
+      {{ page()?.label }} <code>/{{ page()?.key }}</code>
+    </h2>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <!-- ---- the intro ---- -->
+    <fieldset class="ac-card">
+      <legend>{{ 'adminCatalogText.introTitle' | translate }}</legend>
+      <p class="ac-hint">{{ 'adminCatalogText.introHint' | translate }}</p>
+      <div class="ac-field">
+        <div class="ac-field__row">
+          <label for="act-intro-ka">{{ 'adminCatalogText.fIntroKa' | translate }}</label>
+          <button
+            type="button"
+            class="ac-link"
+            (click)="previewKa.set(!previewKa())"
+            [attr.aria-pressed]="previewKa()"
+          >
+            {{ (previewKa() ? 'adminContent.editText' : 'adminContent.preview') | translate }}
+          </button>
+        </div>
+        @if (previewKa()) {
+          <div class="ac-preview prose" [innerHTML]="preview()"></div>
+        } @else {
+          <textarea id="act-intro-ka" formControlName="introKa" rows="10"></textarea>
+        }
+      </div>
+      <div class="ac-field">
+        <label for="act-intro-en">{{ 'adminCatalogText.fIntroEn' | translate }}</label>
+        <textarea id="act-intro-en" formControlName="introEn" rows="6" lang="en"></textarea>
+      </div>
+    </fieldset>
+
+    <!-- ---- for search engines ---- -->
+    <fieldset class="ac-card">
+      <legend>{{ 'adminCatalogText.searchTitle' | translate }}</legend>
+      <div class="ac-grid">
+        <div class="ac-field">
+          <label for="act-seo-ka">{{ 'adminCatalogText.fSeoTitleKa' | translate }}</label>
+          <input id="act-seo-ka" type="text" formControlName="seoTitleKa" />
+          <span class="ac-hint">{{
+            'adminCatalogText.seoTitleHint'
+              | translate: { n: form.controls.seoTitleKa.value.length }
+          }}</span>
+        </div>
+        <div class="ac-field">
+          <label for="act-seo-en">{{ 'adminCatalogText.fSeoTitleEn' | translate }}</label>
+          <input id="act-seo-en" type="text" formControlName="seoTitleEn" lang="en" />
+        </div>
+      </div>
+      <div class="ac-field">
+        <label for="act-meta-ka">{{ 'adminCatalogText.fMetaKa' | translate }}</label>
+        <textarea id="act-meta-ka" formControlName="metaDescriptionKa" rows="2"></textarea>
+        <span class="ac-hint">{{
+          'adminContent.metaHint' | translate: { n: form.controls.metaDescriptionKa.value.length }
+        }}</span>
+      </div>
+      <div class="ac-field">
+        <label for="act-meta-en">{{ 'adminCatalogText.fMetaEn' | translate }}</label>
+        <textarea
+          id="act-meta-en"
+          formControlName="metaDescriptionEn"
+          rows="2"
+          lang="en"
+        ></textarea>
+      </div>
+    </fieldset>
+
+    <!-- ---- the questions ---- -->
+    <fieldset class="ac-card">
+      <legend>{{ 'adminCatalogText.faqTitle' | translate }}</legend>
+      <p class="ac-hint">{{ 'adminCatalogText.faqHint' | translate }}</p>
+      <div formArrayName="faqs" class="ac-credits">
+        @for (f of faqs.controls; track f; let i = $index, last = $last) {
+          <div class="ac-credit" [formGroupName]="i">
+            <div class="ac-field">
+              <label [for]="'act-q-' + i">{{ 'adminCatalogText.fQuestionKa' | translate }} *</label>
+              <input
+                [id]="'act-q-' + i"
+                type="text"
+                formControlName="questionKa"
+                aria-required="true"
+              />
+            </div>
+            <div class="ac-field">
+              <label [for]="'act-a-' + i">{{ 'adminCatalogText.fAnswerKa' | translate }} *</label>
+              <textarea
+                [id]="'act-a-' + i"
+                formControlName="answerKa"
+                rows="3"
+                aria-required="true"
+              ></textarea>
+            </div>
+            <div class="ac-field">
+              <label [for]="'act-qe-' + i">{{ 'adminCatalogText.fQuestionEn' | translate }}</label>
+              <input [id]="'act-qe-' + i" type="text" formControlName="questionEn" lang="en" />
+            </div>
+            <div class="ac-field">
+              <label [for]="'act-ae-' + i">{{ 'adminCatalogText.fAnswerEn' | translate }}</label>
+              <textarea
+                [id]="'act-ae-' + i"
+                formControlName="answerEn"
+                rows="3"
+                lang="en"
+              ></textarea>
+            </div>
+            <div class="ac-credit__actions">
+              <button
+                type="button"
+                class="ac-link"
+                (click)="moveFaq(i, -1)"
+                [disabled]="i === 0"
+                [attr.aria-label]="'adminCatalogText.up' | translate"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="ac-link"
+                (click)="moveFaq(i, 1)"
+                [disabled]="last"
+                [attr.aria-label]="'adminCatalogText.down' | translate"
+              >
+                ↓
+              </button>
+              <button type="button" class="ac-link ac-link--danger" (click)="removeFaq(i)">
+                {{ 'adminCatalogText.removeFaq' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+      <button
+        type="button"
+        class="btn btn--ghost"
+        (click)="addFaq()"
+        [disabled]="faqs.length >= 12"
+      >
+        {{ 'adminCatalogText.addFaq' | translate }}
+      </button>
+    </fieldset>
+
+    @if (errorKey(); as key) {
+      <div class="ac-error" role="alert">{{ key | translate }}</div>
+    }
+    <p class="ac-hint">{{ 'adminCatalogText.cacheHint' | translate }}</p>
+    <div class="act-actions">
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ (saving() ? 'adminCatalogText.saving' : 'adminCatalogText.save') | translate }}
+      </button>
+      @if (current()) {
+        <button type="button" class="ac-link ac-link--danger" (click)="remove()">
+          {{ 'adminCatalogText.delete' | translate }}
+        </button>
+      }
+    </div>
+  </form>
+}

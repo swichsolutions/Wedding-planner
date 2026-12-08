@@ -6,6 +6,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { EmailReminder } from '../../components/email-reminder/email-reminder';
 import { catchError, of } from 'rxjs';
 
@@ -282,7 +283,7 @@ export class Planning {
     const t = inject(TranslateService);
     // title and description for the search the page answers (SEO round, 2026-11-13); both keys
     // are used here only
-    inject(Title).setTitle(`${t.instant('planning.seoTitle')} | ${t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(t.instant('planning.seoTitle'), t.instant('brand.name')));
     inject(Meta).updateTag({ name: 'description', content: t.instant('planning.seoMeta') });
 
     // Load when isCouple() BECOMES true, not only when it already is at construction: a guest

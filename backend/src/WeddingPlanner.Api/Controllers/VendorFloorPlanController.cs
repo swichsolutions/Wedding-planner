@@ -1,5 +1,6 @@
 using WeddingPlanner.Api.Auth;
 using WeddingPlanner.Api.Dtos;
+using WeddingPlanner.Api.Search;
 using WeddingPlanner.Infrastructure.Data;
 using WeddingPlanner.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
@@ -26,12 +27,15 @@ public class VendorFloorPlanController : ControllerBase
     private readonly AppDbContext _db;
     private readonly IPhotoStorage _storage;
     private readonly ILogger<VendorFloorPlanController> _logger;
+    private readonly IndexNowQueue _indexNow;
 
-    public VendorFloorPlanController(AppDbContext db, IPhotoStorage storage, ILogger<VendorFloorPlanController> logger)
+    public VendorFloorPlanController(AppDbContext db, IPhotoStorage storage, ILogger<VendorFloorPlanController> logger,
+        IndexNowQueue indexNow)
     {
         _db = db;
         _storage = storage;
         _logger = logger;
+        _indexNow = indexNow;
     }
 
     /// <summary>The vendor's own record, or any vendor's for an admin on the admin route.</summary>
@@ -67,7 +71,9 @@ public class VendorFloorPlanController : ControllerBase
         var old = vendor.FloorPlanStorageId;
         vendor.FloorPlanUrl = stored.Url;
         vendor.FloorPlanStorageId = stored.StorageId;
+        vendor.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync();
+        _indexNow.Vendor(vendor.Id); // the public profile shows the plan
         // The old image goes only after the new one is saved. Couples hold their own copies.
         await TryDeleteBlobAsync(old);
 
@@ -84,7 +90,9 @@ public class VendorFloorPlanController : ControllerBase
         var old = vendor.FloorPlanStorageId;
         vendor.FloorPlanUrl = null;
         vendor.FloorPlanStorageId = null;
+        vendor.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync();
+        _indexNow.Vendor(vendor.Id);
         await TryDeleteBlobAsync(old);
 
         return Ok(new VendorFloorPlanDto(null));

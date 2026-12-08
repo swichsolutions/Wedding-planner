@@ -112,6 +112,13 @@ public class Vendor
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>
+    /// When the public profile last changed: the form, the videos, a photo, the floor plan, the
+    /// approval. The sitemap's lastmod (null for profiles from before 2026-12-08, which then
+    /// count their CreatedAt).
+    /// </summary>
+    public DateTimeOffset? UpdatedAt { get; set; }
+
     public ICollection<VendorPhoto> Photos { get; set; } = new List<VendorPhoto>();
     public ICollection<VendorPackage> Packages { get; set; } = new List<VendorPackage>();
     public ICollection<Message> Messages { get; set; } = new List<Message>();

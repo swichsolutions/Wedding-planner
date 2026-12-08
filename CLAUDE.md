@@ -311,6 +311,25 @@ condensation — where it disagrees, BUILD-PLAN wins. Check new pages and nav ch
   hooks on vendor approve/edit/delete, reviews, content create/edit/delete). On only when
   `Site:PublicOrigin` is https. `IndexNow:Key` (appsettings.json) must equal the file
   `frontend/public/<key>.txt`; a new public page type needs its own hook there.
+- **Titles (2026-12-08):** Georgian letters are wide (~15.5 px each in Google's results; a Latin
+  one ~9.5), so a title holds about 37 Georgian letters before Google cuts it. Every public page's
+  title goes through `seoTitle()` in `core/page-title.ts`, which appends " | WeddingPlanner" only
+  where the whole stays under 580 px; `fitTitle()` picks the richest of several candidates that
+  fits (city pages, profiles). Articles and catalog pages can carry a short `SeoTitleKa` for
+  search results; the heading stays the headline. `node scripts/seo-check.mjs <origin>` reads the
+  sitemap and reports title widths, H1s, word counts, repeated first paragraphs, empty alts,
+  JSON-LD types and links into robots-blocked paths (run it on `npm run preview:cf` before a
+  release, and on the live site after one, slowly).
+- **Catalog texts (2026-12-08):** a catalog page's intro, FAQ, search title and description are
+  written in the admin panel's „კატალოგის ტექსტები" tab (`CatalogText`: scope group / category /
+  category-city, key = the page's address segment(s); `api/catalog/text`, `api/admin/catalog-text`).
+  The page asks for it beside its list (4 s limit on the server; null → the built-in lead: the
+  group's own line, `catalog.groupLeads`, or the category's `categoryTag`). The FAQ is rendered as
+  `<details>` and as FAQPage data. An article can name its category (`ContentPage.CategorySlug`):
+  the category page then lists it and the article leads to the category. A category×city page
+  with one business is noindex and out of the sitemap until a second arrives or it has an intro.
+  Vendor profiles open „შესახებ" with one fact sentence from the data (name, category, city,
+  regions, price, capacity); „მთელი საქართველო" replaces a list of every region.
 - Content comes from REAL DATA, not generated filler. A vendor page's SEO substance is
   the vendor's actual bio, pricing, portfolio (with descriptive alt text), reviews, and
   areas served. Do NOT pad pages with boilerplate marketing copy.

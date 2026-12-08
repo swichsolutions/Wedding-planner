@@ -84,6 +84,12 @@ public static class IndexNowPaths
         yield return section;
         yield return SiteAddresses.Guides;
     }
+
+    /// <summary>A catalog page whose editorial text changed (a city has no page of its own yet).</summary>
+    public static IEnumerable<string> ForCatalogText(CatalogTextScope scope, string key)
+    {
+        if (CatalogTextRules.PublicPath(scope, key) is { } path) yield return path;
+    }
 }
 
 public class IndexNowWorker : BackgroundService

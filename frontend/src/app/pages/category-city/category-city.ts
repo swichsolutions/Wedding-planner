@@ -13,6 +13,10 @@ import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, forkJoin, map, merge, of, switchMap } from 'rxjs';
 
+import { fitTitle, seoTitle } from '../../core/page-title';
+import { CatalogText, FaqItem } from '../../core/catalog-text.models';
+import { CatalogTextService } from '../../core/catalog-text.service';
+import { renderMarkdown } from '../../core/markdown';
 import { LanguageService } from '../../i18n/language.service';
 import { VendorCard } from '../../components/vendor-card/vendor-card';
 import { VendorService, Pairing } from '../../core/vendor.service';
@@ -20,7 +24,7 @@ import { Vendor } from '../../core/vendor.models';
 import { CATEGORIES, categoryKey, cityName } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { formatGel } from '../../core/money';
-import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
+import { breadcrumbList, catalogTrail, faqPage, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 
 const JSON_LD_ID = 'landing-jsonld';
 
@@ -33,6 +37,15 @@ type LoadParams = { category: string; city: string };
  * with pairing cross-links as the internal-linking backbone. Empty or unknown
  * pairings answer a real 404 + noindex: thin doorway pages must not be indexed.
  */
+/** The first sentence or so of a business's own text (up to ~140 characters), or nothing. */
+export function bioExcerpt(bio: string): string {
+  const text = bio.replace(/\s+/g, ' ').trim();
+  if (text.length < 20) return '';
+  if (text.length <= 140) return /[.!?…]$/.test(text) ? text : text + '.';
+  const end = text.slice(40, 140).search(/[.!?…](\s|$)/);
+  return end >= 0 ? text.slice(0, 40 + end + 1) : text.slice(0, 137).trimEnd() + '…';
+}
+
 @Component({
   selector: 'app-category-city',
   imports: [RouterLink, TranslatePipe, VendorCard],
@@ -43,6 +56,7 @@ type LoadParams = { category: string; city: string };
 export class CategoryCity implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly vendorService = inject(VendorService);
+  private readonly textApi = inject(CatalogTextService);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly translate = inject(TranslateService);
@@ -53,6 +67,26 @@ export class CategoryCity implements OnDestroy {
 
   protected readonly vendors = signal<Vendor[]>([]);
   protected readonly pairings = signal<Pairing[]>([]);
+  /** The pairing's own text (the admin's catalog texts), or null. */
+  protected readonly text = signal<CatalogText | null>(null);
+
+  protected readonly intro = computed(() => {
+    void this.lang.current();
+    const t = this.text();
+    const md = t ? this.pick(t.introKa, t.introEn) : null;
+    return md ? renderMarkdown(md) : null;
+  });
+
+  protected readonly faqs = computed<FaqItem[]>(() => {
+    void this.lang.current();
+    return (this.text()?.faqs ?? [])
+      .map((f) => ({ q: this.pick(f.questionKa, f.questionEn) ?? '', a: this.pick(f.answerKa, f.answerEn) ?? '' }))
+      .filter((f) => f.q && f.a);
+  });
+
+  private pick(ka: string | null, en: string | null): string | null {
+    return (this.lang.current() === 'en' && en) || ka || null;
+  }
   protected readonly loaded = signal(false);
   protected readonly loadError = signal(false);
   protected readonly categorySlug = signal('');
@@ -135,6 +169,13 @@ export class CategoryCity implements OnDestroy {
     if (count > 1 && rating !== null && top) {
       parts.push(this.translate.instant('landing.standfirstRated', { rating, top: top.name }));
     }
+    // With one or two businesses the numbers say little: the first one's own words say more, and
+    // they are this page's alone (the checkers read the template sentence as one text on every
+    // city page, 2026-12-08).
+    if (count <= 2) {
+      const excerpt = this.vendors().map((v) => bioExcerpt(v.bio)).find(Boolean);
+      if (excerpt) parts.push(excerpt);
+    }
     return parts.join(' ');
   });
 
@@ -158,12 +199,13 @@ export class CategoryCity implements OnDestroy {
 
   protected readonly crossCities = computed(() => {
     void this.lang.current();
-    const en = this.lang.current() === 'en';
     return this.pairings()
       .filter((p) => p.categorySlug === this.categorySlug() && p.citySlug !== this.citySlug())
       .map((p) => ({
         link: `/${p.categorySlug}/${p.citySlug}`,
-        label: en ? cityDisplayEn(p.citySlug) : p.city,
+        // the page's own name („საქორწილო დარბაზები ბათუმში"), not the bare city: a link's words
+        // tell Google what the page is about, and „თბილისი" alone said that of two pages at once
+        label: this.landingName(p.categorySlug, p.citySlug, p.city),
         title: this.landingName(p.categorySlug, p.citySlug, p.city),
         count: p.count,
       }));
@@ -180,9 +222,7 @@ export class CategoryCity implements OnDestroy {
       )
       .map((p) => ({
         link: `/${p.categorySlug}/${p.citySlug}`,
-        label: this.translate.instant(
-          categoryKey(p.categorySlug).replace('category.', 'categoryPlural.'),
-        ),
+        label: this.landingName(p.categorySlug, p.citySlug, p.city),
         title: this.landingName(p.categorySlug, p.citySlug, p.city),
         count: p.count,
       }));
@@ -209,26 +249,29 @@ export class CategoryCity implements OnDestroy {
           this.vendors.set([]);
           // Unknown category slug → straight to the 404 state, no API round-trip.
           if (!CATEGORIES.some((c) => c.slug === params.category)) {
-            return of({ vendors: [] as Vendor[], pairs: [] as Pairing[], failed: false });
+            return of({ vendors: [] as Vendor[], pairs: [] as Pairing[], text: null as CatalogText | null, failed: false });
           }
           return forkJoin({
             vendors: this.vendorService.list({ category: params.category, city: params.city }),
             // Cross-links are enrichment — their failure must not sink the page.
             pairs: this.vendorService.pairings().pipe(catchError(() => of([] as Pairing[]))),
+            // so is the page's own text (null on any failure)
+            text: this.textApi.get('category-city', `${params.category}/${params.city}`),
           }).pipe(
             map((r) => ({ ...r, failed: false })),
-            catchError(() => of({ vendors: [] as Vendor[], pairs: [] as Pairing[], failed: true })),
+            catchError(() => of({ vendors: [] as Vendor[], pairs: [] as Pairing[], text: null as CatalogText | null, failed: true })),
           );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe(({ vendors: found, pairs, failed }) => {
+      .subscribe(({ vendors: found, pairs, text, failed }) => {
         // A vendor saved without a city gets the address segment "city-<id>". Such a "city" has
         // no name to put in the heading or the title, so it is not a landing page: it answers
         // like any unknown one. (A city-<id> whose city has a name is a normal landing.)
         const vendors = found.some((v) => v.city.trim()) ? found : [];
         this.vendors.set(vendors);
         this.pairings.set(pairs);
+        this.text.set(text);
         this.loaded.set(true);
         this.loadError.set(failed);
         this.applySeo(vendors, failed);
@@ -272,18 +315,29 @@ export class CategoryCity implements OnDestroy {
         ? this.translate.instant('landing.titleCountOne')
         : this.translate.instant('landing.titleCountMany', { count });
     const price = this.fromPrice();
-    const priceStr =
-      price !== null ? `, ${this.translate.instant('landing.titleFrom', { price: this.formatPrice(price) })}` : '';
-    const pageTitle = `${this.h1()} – ${countStr}${priceStr} | ${brand}`;
+    const priceStr = price !== null ? this.translate.instant('landing.titleFrom', { price: this.formatPrice(price) }) : '';
+    // the richest title that Google draws whole (Georgian letters are wide): count and price,
+    // the price, the count, the heading alone
+    const h1 = this.h1();
+    const mainTitle = fitTitle(
+      [...(priceStr ? [`${h1} – ${countStr}, ${priceStr}`, `${h1} – ${priceStr}`] : []), `${h1} – ${countStr}`, h1],
+    );
+    const text = this.text();
+    const pageTitle = seoTitle(this.pick(text?.seoTitleKa ?? null, text?.seoTitleEn ?? null) ?? mainTitle, brand);
     const standfirst = this.standfirst();
-    const description = standfirst.length > 158 ? standfirst.slice(0, 155) + '…' : standfirst;
+    const description =
+      this.pick(text?.metaDescriptionKa ?? null, text?.metaDescriptionEn ?? null) ??
+      (standfirst.length > 158 ? standfirst.slice(0, 155) + '…' : standfirst);
     const image = vendors[0].photos[0]?.url ?? '';
 
     this.title.setTitle(pageTitle);
-    // A stocked landing page is public: drop any noindex a prior state left behind.
-    this.meta.removeTag("name='robots'");
+    // A stocked landing page is public: drop any noindex a prior state left behind. One business
+    // alone makes a thin page, though: its own profile is the page to index, and this one joins
+    // the index when a second business arrives (the sitemap lists it from then on too).
+    if (count < 2 && !this.intro()) this.meta.updateTag({ name: 'robots', content: 'noindex' });
+    else this.meta.removeTag("name='robots'");
     this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
+    this.meta.updateTag({ property: 'og:title', content: mainTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     if (image) this.meta.updateTag({ property: 'og:image', content: image });
@@ -307,6 +361,7 @@ export class CategoryCity implements OnDestroy {
       webPage('CollectionPage', { name: this.h1(), description, path, lang: this.lang.current() }),
       // the catalog's trail down to the category, then this city's page
       breadcrumbList([...catalogTrail(tr, null, this.categorySlug()), { name: this.h1(), path }]),
+      ...(this.faqs().length ? [faqPage(this.faqs().map((f) => ({ question: f.q, answer: f.a })))] : []),
     ]);
   }
 

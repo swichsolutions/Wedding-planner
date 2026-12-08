@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DOCUMENT, DestroyRef, ElementRef, a
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { CarouselArrow } from '../../../components/carousel-arrow/carousel-arrow';
+import { faqPage, removeJsonLd, setJsonLd } from '../../../core/structured-data';
 
 /**
  * "ნამდვილად დამეხმარება?" — the doubts chapter of the home page, after Revolut's
@@ -65,21 +66,14 @@ export class TrustFaq {
     const doc = inject(DOCUMENT);
     const t = inject(TranslateService);
     const id = 'faq-json-ld';
-    doc.getElementById(id)?.remove();
-    const script = doc.createElement('script');
-    script.id = id;
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: this.questions.map((n) => ({
-        '@type': 'Question',
-        name: t.instant(`home.trust.faq.q${n}`),
-        acceptedAnswer: { '@type': 'Answer', text: t.instant(`home.trust.faq.a${n}`) },
-      })),
-    }).replace(/</g, '\\u003C');
-    doc.head.appendChild(script);
-    destroyRef.onDestroy(() => doc.getElementById(id)?.remove());
+    setJsonLd(
+      doc,
+      id,
+      faqPage(
+        this.questions.map((n) => ({ question: t.instant(`home.trust.faq.q${n}`), answer: t.instant(`home.trust.faq.a${n}`) })),
+      ),
+    );
+    destroyRef.onDestroy(() => removeJsonLd(doc, id));
   }
 
   /** Card i's place relative to the active one: -1 leaving, 0 active, 1–2 waiting, 3 parked

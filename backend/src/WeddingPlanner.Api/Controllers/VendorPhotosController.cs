@@ -1,5 +1,6 @@
 using WeddingPlanner.Api.Auth;
 using WeddingPlanner.Api.Dtos;
+using WeddingPlanner.Api.Search;
 using WeddingPlanner.Domain.Entities;
 using WeddingPlanner.Infrastructure.Data;
 using WeddingPlanner.Infrastructure.Storage;
@@ -23,12 +24,26 @@ public class VendorPhotosController : ControllerBase
     private readonly AppDbContext _db;
     private readonly IPhotoStorage _storage;
     private readonly ILogger<VendorPhotosController> _logger;
+    private readonly IndexNowQueue _indexNow;
 
-    public VendorPhotosController(AppDbContext db, IPhotoStorage storage, ILogger<VendorPhotosController> logger)
+    public VendorPhotosController(AppDbContext db, IPhotoStorage storage, ILogger<VendorPhotosController> logger,
+        IndexNowQueue indexNow)
     {
         _db = db;
         _storage = storage;
         _logger = logger;
+        _indexNow = indexNow;
+    }
+
+    /// <summary>
+    /// The public profile looks different now: its sitemap date moves and the search engines hear
+    /// of it (IndexNow drops the note unless the profile is public).
+    /// </summary>
+    private async Task TouchAsync(int vendorId)
+    {
+        await _db.Vendors.Where(v => v.Id == vendorId)
+            .ExecuteUpdateAsync(s => s.SetProperty(v => v.UpdatedAt, DateTimeOffset.UtcNow));
+        _indexNow.Vendor(vendorId);
     }
 
     /// <summary>The vendor's own photos, or any vendor's for an admin on the admin route.</summary>
@@ -95,6 +110,7 @@ public class VendorPhotosController : ControllerBase
         };
         _db.VendorPhotos.Add(photo);
         await _db.SaveChangesAsync();
+        await TouchAsync(vid);
 
         return Ok(new VendorPhotoAdminDto(photo.Id, photo.Url, photo.AltText, photo.IsRealWedding, photo.SortOrder));
     }
@@ -109,6 +125,7 @@ public class VendorPhotosController : ControllerBase
         photo.AltText = dto.Alt?.Trim();
         photo.IsRealWedding = dto.IsRealWedding;
         await _db.SaveChangesAsync();
+        await TouchAsync(vid);
         return NoContent();
     }
 
@@ -123,6 +140,7 @@ public class VendorPhotosController : ControllerBase
             if (photo is not null) photo.SortOrder = i;
         }
         await _db.SaveChangesAsync();
+        await TouchAsync(vid);
         return NoContent();
     }
 
@@ -135,6 +153,7 @@ public class VendorPhotosController : ControllerBase
 
         _db.VendorPhotos.Remove(photo);
         await _db.SaveChangesAsync();
+        await TouchAsync(vid);
 
         // Blob removal is best-effort AFTER the commit: an orphaned blob is
         // recoverable garbage; a failed save after deletion would leave the row

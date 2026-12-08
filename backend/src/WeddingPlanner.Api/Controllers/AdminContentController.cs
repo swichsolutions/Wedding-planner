@@ -76,6 +76,7 @@ public class AdminContentController : ControllerBase
         _db.ContentPages.Add(page);
         await _db.SaveChangesAsync();
         _indexNow.Content(page.Id); // sent only if it went out published
+        if (page.IsPublished && page.CategorySlug is { } category) _indexNow.Paths(new[] { $"/{category}" }); // lists it now
         return CreatedAtAction(nameof(Get), new { id = page.Id }, ToDto(page));
     }
 
@@ -89,7 +90,7 @@ public class AdminContentController : ControllerBase
         if (page is null) return NotFound();
         if (page.Type != type) return Fail("type_locked"); // the URL section can't change under a published page
 
-        var (wasOut, oldSlug) = (page.PublishedAt is not null, page.Slug);
+        var (wasOut, oldSlug, oldCategory) = (page.PublishedAt is not null, page.Slug, page.CategorySlug);
         var error = await ApplyAsync(page, dto, isNew: false);
         if (error is not null) return error;
 
@@ -98,6 +99,9 @@ public class AdminContentController : ControllerBase
         // a new slug moves a page that was out: its old address now answers 404
         if (wasOut && oldSlug != page.Slug) _indexNow.Paths(new[] { ContentRules.PublicPath(page.Type, oldSlug) });
         _indexNow.Content(page.Id);
+        // the category pages that list it (the old one no longer does)
+        if (wasOut || page.IsPublished)
+            _indexNow.Paths(new[] { oldCategory, page.CategorySlug }.Where(c => c is not null).Distinct().Select(c => $"/{c}"));
         return Ok(ToDto(page));
     }
 
@@ -248,6 +252,10 @@ public class AdminContentController : ControllerBase
         var actionLabelKa = Clean(dto.ActionLabelKa);
         if (actionPath is not null && (!ContentRules.IsValidActionPath(actionPath) || actionLabelKa is null))
             return Fail("invalid_action");
+        // the category the page is about: one of today's, and never on a legal page
+        var categorySlug = Clean(dto.CategorySlug)?.ToLowerInvariant();
+        if (categorySlug is not null && (type == ContentPageType.Legal || !CategoryCatalog.Categories.Any(c => c.Slug == categorySlug)))
+            return Fail("invalid_category");
 
         // Credits: only real weddings carry them. Vendor ids must exist; the name defaults to theirs.
         var credits = new List<ContentCredit>();
@@ -300,6 +308,9 @@ public class AdminContentController : ControllerBase
         page.BodyEn = Clean(dto.BodyEn);
         page.MetaDescriptionKa = Clean(dto.MetaDescriptionKa);
         page.MetaDescriptionEn = Clean(dto.MetaDescriptionEn);
+        page.SeoTitleKa = Clean(dto.SeoTitleKa);
+        page.SeoTitleEn = Clean(dto.SeoTitleEn);
+        page.CategorySlug = categorySlug;
         page.ActionPath = actionPath;
         page.ActionLabelKa = actionPath is null ? null : actionLabelKa;
         page.ActionLabelEn = actionPath is null ? null : Clean(dto.ActionLabelEn);
@@ -351,6 +362,9 @@ public class AdminContentController : ControllerBase
         c.BodyEn,
         c.MetaDescriptionKa,
         c.MetaDescriptionEn,
+        c.SeoTitleKa,
+        c.SeoTitleEn,
+        c.CategorySlug,
         c.ActionPath,
         c.ActionLabelKa,
         c.ActionLabelEn,

@@ -1,0 +1,38 @@
+// What the catalog-text tab adds to the content editor's styles (admin-content.scss).
+.act-intro {
+  max-width: 46rem;
+  margin-bottom: var(--space-4);
+}
+
+.act-h2 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: var(--fs-h5);
+}
+
+.act-missing {
+  color: var(--ink-500);
+}
+
+.act-head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.act-title {
+  margin: 0;
+
+  code {
+    font-size: var(--fs-small);
+    font-weight: 400;
+    color: var(--ink-500);
+  }
+}
+
+.act-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

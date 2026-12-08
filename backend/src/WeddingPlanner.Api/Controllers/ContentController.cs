@@ -25,7 +25,7 @@ public class ContentController : ControllerBase
     /// <summary>Newest first. Without a type: articles, inspiration and real weddings together (never legal).</summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ContentSummaryDto>>> List(
-        [FromQuery] string? type, [FromQuery] string? topic, [FromQuery] int? limit)
+        [FromQuery] string? type, [FromQuery] string? topic, [FromQuery] string? category, [FromQuery] int? limit)
     {
         var query = _db.ContentPages.AsNoTracking().Where(c => c.IsPublished);
         if (type is not null)
@@ -39,6 +39,9 @@ public class ContentController : ControllerBase
         }
         if (!string.IsNullOrWhiteSpace(topic))
             query = query.Where(c => c.Topic == topic);
+        // the pages about one catalog category, for that category's page
+        if (!string.IsNullOrWhiteSpace(category))
+            query = query.Where(c => c.CategorySlug == category);
 
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         var rows = await query
@@ -104,6 +107,9 @@ public class ContentController : ControllerBase
             page.BodyEn,
             page.MetaDescriptionKa,
             page.MetaDescriptionEn,
+            page.SeoTitleKa,
+            page.SeoTitleEn,
+            page.CategorySlug,
             page.ActionPath,
             page.ActionLabelKa,
             page.ActionLabelEn,

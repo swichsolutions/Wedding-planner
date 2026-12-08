@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, concatMap, from, of } from 'rxjs';
 
+import { seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
 import { AuthService } from '../../core/auth.service';
 import { CoupleProfile, CoupleService } from '../../core/couple.service';
@@ -242,7 +243,7 @@ export class GuestList {
 
   constructor() {
     // „ქორწილის სტუმრების სია" is what people search (2026-11-16); the in-app heading stays short
-    inject(Title).setTitle(`${this.t.instant('guestListPage.seoTitle')} | ${this.t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(this.t.instant('guestListPage.seoTitle'), this.t.instant('brand.name')));
     inject(Meta).updateTag({ name: 'description', content: this.t.instant('guestListPage.landing.heroSubtitle') });
 
     effect(() => {

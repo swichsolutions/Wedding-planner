@@ -37,6 +37,9 @@ export interface AdminContent {
   bodyEn: string | null;
   metaDescriptionKa: string | null;
   metaDescriptionEn: string | null;
+  seoTitleKa: string | null;
+  seoTitleEn: string | null;
+  categorySlug: string | null;
   actionPath: string | null;
   actionLabelKa: string | null;
   actionLabelEn: string | null;
@@ -62,6 +65,9 @@ export interface SaveContent {
   bodyEn: string | null;
   metaDescriptionKa: string | null;
   metaDescriptionEn: string | null;
+  seoTitleKa: string | null;
+  seoTitleEn: string | null;
+  categorySlug: string | null;
   actionPath: string | null;
   actionLabelKa: string | null;
   actionLabelEn: string | null;

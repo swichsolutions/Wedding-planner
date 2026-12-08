@@ -23,8 +23,9 @@ import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, map, merge, of, switchMap } from 'rxjs';
 
+import { fitTitle, seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
-import { categoryKey } from '../../core/catalog';
+import { REGIONS, categoryKey } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
@@ -50,6 +51,29 @@ import { VideoPlayer } from '../../components/video-player/video-player';
 const JSON_LD_ID = 'vendor-jsonld';
 
 type LoadParams = { category: string; city: string; slug: string };
+
+/**
+ * schema.org's kind of business per category, where it has one; the rest stay LocalBusiness.
+ * (A photographer or a band has no LocalBusiness subtype on schema.org.)
+ */
+const SCHEMA_TYPES: Record<string, string> = {
+  darbazi: 'EventVenue',
+  'khelis-motseris-sivrtse': 'EventVenue',
+  keiteringi: 'FoodEstablishment',
+  floristi: 'Florist',
+  torti: 'Bakery',
+  tkbileuli: 'Bakery',
+  makiaji: 'BeautySalon',
+  saloni: 'BeautySalon',
+  movla: 'BeautySalon',
+  'tmis-stili': 'HairSalon',
+  manikiuri: 'NailSalon',
+  kaba: 'ClothingStore',
+  kostiumi: 'ClothingStore',
+  pekhsatsmeli: 'ShoeStore',
+  bechdebi: 'JewelryStore',
+  transporti: 'AutoRental',
+};
 
 @Component({
   selector: 'app-vendor-profile',
@@ -511,6 +535,42 @@ export class VendorProfile implements OnDestroy {
     return (text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
   }
 
+  /**
+   * The profile's facts as one sentence, above the business's own words: name, what it is and
+   * where, where else it works, the starting price, the capacity. Real data only, nothing when
+   * there is none. It puts the name and the category into the page's prose (the checkers found
+   * the heading's words nowhere in the text, 2026-12-08), and a profile without a bio no longer
+   * has an empty „შესახებ".
+   */
+  protected factLine(v: Vendor): string {
+    const tr = (key: string, params?: object): string => this.translate.instant(key, params);
+    const category = tr(v.categoryKey);
+    const place = v.city ? (this.lang.current() === 'en' ? `in ${this.cityLabel(v)}` : cityLocativeKa(this.cityLabel(v))) : '';
+    const parts = [`${v.name} – ${category}${place ? ' ' + place : ''}`];
+    const served = this.servedLabel(v);
+    if (served) parts.push(`${tr('profile.servesAlso')}: ${served}`);
+    if (v.priceFrom > 0) {
+      const unit = v.priceUnit === 'event' ? '' : ` ${tr('catalog.units.' + v.priceUnit)}`;
+      parts.push(`${tr('profile.from')} ${this.formatPrice(v.priceFrom)}${unit}`);
+    }
+    if (v.capacityMax) {
+      parts.push(`${tr('profile.capacity')}: ${tr(v.capacityMin ? 'profile.capacityRange' : 'profile.capacityUpTo', { min: v.capacityMin, max: v.capacityMax })}`);
+    }
+    return parts.join('. ') + '.';
+  }
+
+  /** Where else the business works, as one label: „მთელი საქართველო" when that is everywhere. */
+  protected servedLabel(v: Vendor): string {
+    if (!v.servedRegions.length) return '';
+    if (this.servesAll(v)) return this.translate.instant('vendors.anyRegion');
+    return v.servedRegions.map((r) => this.translate.instant(`catalog.regions.${r}`)).join(', ');
+  }
+
+  /** Every region but its own ticked: the whole country, not the ten-name list the checkers read as one block repeated on every such profile. */
+  private servesAll(v: Vendor): boolean {
+    return REGIONS.filter((r) => r !== v.region).every((r) => v.servedRegions.includes(r));
+  }
+
   /** The profile's facts block has something to show (region, venue facts, styles…). */
   protected hasDetails(v: Vendor): boolean {
     if (v.floorPlanUrl) return true; // a venue with only its floor plan still gets the section
@@ -558,6 +618,8 @@ export class VendorProfile implements OnDestroy {
         next: (list) => {
           if (this.vendor()?.id !== vendorId) return; // stale — a newer page owns the form
           this.reviews.set(list);
+          const v = this.vendor();
+          if (v && list.some((r) => r.body?.trim())) this.applySeo(v);
           // Prefill the form with the visitor's existing review so resubmit = edit.
           const mine = list.find((r) => r.mine);
           this.myRating.set(mine?.rating ?? 0);
@@ -660,7 +722,11 @@ export class VendorProfile implements OnDestroy {
 
     const category = this.translate.instant(v.categoryKey);
     const brand = this.translate.instant('brand.name');
-    const pageTitle = `${v.name} – ${category}, ${this.cityLabel(v)} | ${brand}`;
+    // „{name} – ფოტოგრაფი თბილისში": the words a couple searches; a long name drops the
+    // place, then the category, so Google draws the name whole
+    const place = v.city ? (this.lang.current() === 'en' ? `in ${this.cityLabel(v)}` : cityLocativeKa(this.cityLabel(v))) : '';
+    const mainTitle = fitTitle([...(place ? [`${v.name} – ${category} ${place}`] : []), `${v.name} – ${category}`, v.name]);
+    const pageTitle = seoTitle(mainTitle, brand);
     const description = this.seoDescription(v, category);
     const image = v.photos[0]?.url ?? '';
 
@@ -669,7 +735,7 @@ export class VendorProfile implements OnDestroy {
     // (or by a noindex page visited earlier in the same session).
     this.meta.removeTag("name='robots'");
     this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
+    this.meta.updateTag({ property: 'og:title', content: mainTitle });
     this.meta.updateTag({ property: 'og:description', content: description });
     this.meta.updateTag({ property: 'og:type', content: 'profile' });
     if (image) this.meta.updateTag({ property: 'og:image', content: image });
@@ -720,13 +786,27 @@ export class VendorProfile implements OnDestroy {
     return text.length > 160 ? text.slice(0, 157).trimEnd() + '…' : text;
   }
 
-  /** The vendor as a schema.org LocalBusiness, from the profile's real data only. */
+  /**
+   * The vendor as a schema.org LocalBusiness (the kind of business where schema.org has one for
+   * the category), from the profile's real data only: its address on this site, its own pages
+   * elsewhere, where it works, what it sells, how it is rated and what couples wrote.
+   */
   private businessJsonLd(v: Vendor) {
+    const path = `/${v.categorySlug}/${v.citySlug}/${v.slug}`;
+    const sameAs = [
+      v.instagram ? this.socialUrl(v.instagram, 'https://instagram.com/') : '',
+      v.facebook ? this.socialUrl(v.facebook, 'https://facebook.com/') : '',
+      v.website ? this.ensureHttp(v.website) : '',
+    ].filter(Boolean);
+    const reviews = this.reviews().filter((r) => r.body?.trim()).slice(0, 5);
     return {
       '@context': 'https://schema.org',
-      '@type': 'LocalBusiness',
+      '@type': SCHEMA_TYPES[v.categorySlug] ?? 'LocalBusiness',
+      '@id': `${path}#business`,
+      url: path,
       name: v.name,
       ...(v.bio.trim() ? { description: v.bio } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
       image: v.photos.map((p) => p.url),
       address: {
         '@type': 'PostalAddress',
@@ -735,14 +815,17 @@ export class VendorProfile implements OnDestroy {
       },
       priceRange: v.priceRange,
       telephone: v.phone,
-      // Where they work: their own region plus the ones they travel to (real data only).
-      ...((v.region || v.servedRegions.length)
-        ? {
-            areaServed: [v.region, ...v.servedRegions]
-              .filter((r): r is string => !!r)
-              .map((r) => ({ '@type': 'AdministrativeArea', name: this.translate.instant(`catalog.regions.${r}`) })),
-          }
-        : {}),
+      // Where they work: their own region plus the ones they travel to (real data only); the
+      // whole country when that is everywhere.
+      ...(this.servesAll(v) && v.servedRegions.length
+        ? { areaServed: { '@type': 'Country', name: 'Georgia' } }
+        : v.region || v.servedRegions.length
+          ? {
+              areaServed: [v.region, ...v.servedRegions]
+                .filter((r): r is string => !!r)
+                .map((r) => ({ '@type': 'AdministrativeArea', name: this.translate.instant(`catalog.regions.${r}`) })),
+            }
+          : {}),
       // Packages as offers, so search engines see what's sold and from what price.
       ...(v.packages.length
         ? {
@@ -762,6 +845,18 @@ export class VendorProfile implements OnDestroy {
               reviewCount: v.reviewCount,
               bestRating: 5,
             },
+          }
+        : {}),
+      // the newest written reviews (the stars-only ones are in the aggregate)
+      ...(reviews.length
+        ? {
+            review: reviews.map((r) => ({
+              '@type': 'Review',
+              author: { '@type': 'Person', name: r.authorName },
+              reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5 },
+              reviewBody: r.body,
+              datePublished: r.createdAt,
+            })),
           }
         : {}),
     };

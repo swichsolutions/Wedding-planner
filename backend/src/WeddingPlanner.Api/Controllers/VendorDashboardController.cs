@@ -179,6 +179,7 @@ public class VendorDashboardController : ControllerBase
         v.MapUrl = dto.MapUrl?.Trim();
         v.AreasServed = dto.AreasServed?.Trim();
         await ApplyCatalogFieldsAsync(v, dto);
+        v.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync();
 
         if (v.IsApproved)
@@ -233,6 +234,7 @@ public class VendorDashboardController : ControllerBase
         }
 
         v.VideoLinks = links;
+        v.UpdatedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync();
         if (v.IsApproved) _indexNow.Vendor(v.Id); // the public page changed
         return Ok(links.ToArray());

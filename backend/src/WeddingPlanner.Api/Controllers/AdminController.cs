@@ -177,6 +177,7 @@ public class AdminController : ControllerBase
         if (!force && await _db.Users.AnyAsync(u => u.VendorId == id && u.MustConfirmEmail && !u.EmailConfirmed))
             return Conflict(new { code = "email_unconfirmed" });
         v.IsApproved = true;
+        v.UpdatedAt = DateTimeOffset.UtcNow; // the page is new to the public from now
         await _db.SaveChangesAsync();
         _indexNow.Vendor(v.Id); // a new page, and new entries on its catalog pages
         return NoContent();

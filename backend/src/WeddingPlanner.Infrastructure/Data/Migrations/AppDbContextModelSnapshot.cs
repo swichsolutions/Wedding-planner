@@ -298,6 +298,57 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                     b.ToTable("BudgetPayments");
                 });
 
+            modelBuilder.Entity("WeddingPlanner.Domain.Entities.CatalogText", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("IntroEn")
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<string>("IntroKa")
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("MetaDescriptionEn")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("MetaDescriptionKa")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SeoTitleEn")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("SeoTitleKa")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Scope", "Key")
+                        .IsUnique();
+
+                    b.ToTable("CatalogTexts");
+                });
+
             modelBuilder.Entity("WeddingPlanner.Domain.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -482,6 +533,10 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                         .HasMaxLength(100000)
                         .HasColumnType("character varying(100000)");
 
+                    b.Property<string>("CategorySlug")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("ConsentNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -511,6 +566,14 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("SeoTitleEn")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("SeoTitleKa")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -536,6 +599,8 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategorySlug");
 
                     b.HasIndex("Type", "Slug")
                         .IsUnique();
@@ -1372,6 +1437,9 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("VenueType")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -1996,6 +2064,44 @@ namespace WeddingPlanner.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("BudgetItem");
+                });
+
+            modelBuilder.Entity("WeddingPlanner.Domain.Entities.CatalogText", b =>
+                {
+                    b.OwnsMany("WeddingPlanner.Domain.Entities.CatalogFaq", "Faqs", b1 =>
+                        {
+                            b1.Property<int>("CatalogTextId")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("AnswerEn")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("AnswerKa")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<string>("QuestionEn")
+                                .HasColumnType("text");
+
+                            b1.Property<string>("QuestionKa")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.HasKey("CatalogTextId", "Id");
+
+                            b1.ToTable("CatalogTexts");
+
+                            b1.ToJson("Faqs");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CatalogTextId");
+                        });
+
+                    b.Navigation("Faqs");
                 });
 
             modelBuilder.Entity("WeddingPlanner.Domain.Entities.CategoryBudget", b =>

@@ -5,14 +5,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
+import { seoTitle } from '../../core/page-title';
 import { DayBar } from '../../components/day-bar/day-bar';
 import { DayIcon } from '../../components/day-icon/day-icon';
 import { DayScenarios } from '../../components/day-scenarios/day-scenarios';
 import { ShareButton } from '../../components/share-button/share-button';
 import { AuthService } from '../../core/auth.service';
-import { DAY_SCHEDULES, iconFor, local, phaseOf } from '../../core/day-schedules';
+import { DAY_SCHEDULES, iconFor, local, minutesOf, phaseOf, phaseStarts } from '../../core/day-schedules';
 import { SCHEDULES_PATH, scheduleBySlug, schedulePath } from '../../core/schedule-addresses';
-import { Crumb, breadcrumbList, removeJsonLd, setJsonLd, webPage } from '../../core/structured-data';
+import { Crumb, breadcrumbList, itemList, removeJsonLd, setJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
 
 const JSON_LD_ID = 'schedules-jsonld';
@@ -22,8 +23,9 @@ const JSON_LD_ID = 'schedules-jsonld';
  * needed reading to make sense): three steps — pick the kind of day from picture cards, see
  * that day drawn on a time axis with its big moments, then the full list for the detail.
  * Each scenario has its own address (/ganrigebi/<slug>, since 2026-11-13; core/schedule-addresses.ts)
- * with its own title and description; /ganrigebi shows the first one. „გამოიყენე ეს განრიგი“
- * starts a couple's own wedding day from it (B2).
+ * with its own title and description; /ganrigebi is the overview: the cards, then each day in a
+ * few lines with a link to its page (until 2026-12-08 it showed the first day whole, so Google saw
+ * the same page twice). „გამოიყენე ეს განრიგი“ starts a couple's own wedding day from it (B2).
  */
 @Component({
   selector: 'app-schedules',
@@ -44,6 +46,30 @@ export class Schedules {
   protected readonly activeKey = computed(() => {
     const k = scheduleBySlug(this.slug());
     return DAY_SCHEDULES.some((s) => s.key === k) ? (k as string) : DAY_SCHEDULES[0].key;
+  });
+
+  /** /ganrigebi: the three days in a few lines each, with the moments the day turns on. */
+  protected readonly overview = computed(() => {
+    const lang = this.lang.current();
+    return DAY_SCHEDULES.map((s) => {
+      const first = minutesOf(s.rows[0].time);
+      const last = minutesOf(s.rows[s.rows.length - 1].time, first);
+      return {
+        key: s.key,
+        path: schedulePath(s.key),
+        title: local(s.title, lang),
+        summary: local(s.summary, lang),
+        first: s.rows[0].time,
+        last: s.rows[s.rows.length - 1].time,
+        hours: Math.round((last - first) / 60),
+        items: s.rows.length,
+        // the first row of each phase after the preparations: what the day turns on, and when
+        moments: phaseStarts(s.key)
+          .slice(1)
+          .map((i) => `${s.rows[i].time} ${local(s.rows[i].activity, lang)}`)
+          .join(' · '),
+      };
+    });
   });
 
   protected readonly active = computed(() => {
@@ -77,7 +103,6 @@ export class Schedules {
       const lang = this.lang.current();
       const brand = t.instant('brand.name');
       const section = t.instant('schedules.title');
-      const page = `${section} | ${brand}`;
       // the page's visible trail („დაგეგმე ქორწილი“ is the home page) → (one example)
       const crumbs: Crumb[] = [
         { name: t.instant('nav.g.plan.title'), path: '/' },
@@ -89,20 +114,25 @@ export class Schedules {
       if (this.slug()) {
         // One scenario's own page: its name and summary, so the three don't share a title.
         const s = this.active();
-        title.setTitle(`${s.title} – ${page}`);
+        title.setTitle(seoTitle(t.instant('schedules.oneSeoTitle', { name: s.title }), brand));
         description = `${s.title}: ${s.summary}`;
         name = s.title;
         path = schedulePath(s.key);
         crumbs.push({ name, path });
       } else {
         // its own title for the search it answers (SEO round, 2026-11-13); the count is the data's
-        title.setTitle(`${t.instant('schedules.seoTitle', { n: DAY_SCHEDULES.length })} | ${brand}`);
+        title.setTitle(seoTitle(t.instant('schedules.seoTitle', { n: DAY_SCHEDULES.length }), brand));
         // The description names the actual examples, so it changes when they do.
         const names = DAY_SCHEDULES.map((s) => local(s.title, lang)).join('; ');
         description = t.instant('schedules.meta', { names, n: DAY_SCHEDULES.length });
       }
       meta.updateTag({ name: 'description', content: description });
-      setJsonLd(doc, JSON_LD_ID, [webPage('WebPage', { name, description, path, lang }), breadcrumbList(crumbs)]);
+      setJsonLd(doc, JSON_LD_ID, [
+        webPage('WebPage', { name, description, path, lang }),
+        breadcrumbList(crumbs),
+        // the overview lists the three days
+        ...(this.slug() ? [] : [itemList(section, this.overview().map((o) => ({ name: o.title, path: o.path })))]),
+      ]);
     });
   }
 

@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, catchError, forkJoin, of } from 'rxjs';
 
+import { seoTitle } from '../../core/page-title';
 import { ContentCard } from '../../components/content-card/content-card';
 import { AuthService } from '../../core/auth.service';
 import { ContentApiService } from '../../core/content-api.service';
@@ -52,7 +53,7 @@ export class GuidesHub {
     const name = this.t.instant('guides.hubTitle');
     const description = this.t.instant('guides.hubMeta');
     // the search title says whose advice it is („ქორწილის რჩევები", 2026-11-16); the heading stays
-    inject(Title).setTitle(`${this.t.instant('guides.hubSeoTitle')} | ${this.t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(this.t.instant('guides.hubSeoTitle'), this.t.instant('brand.name')));
     this.meta.updateTag({ name: 'description', content: description });
     const doc = inject(DOCUMENT);
     const lang = inject(LanguageService).current();

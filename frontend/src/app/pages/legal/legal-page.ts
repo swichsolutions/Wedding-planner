@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { ContentApiService } from '../../core/content-api.service';
 import { ContentDetail } from '../../core/content.models';
 import { formatDate } from '../../core/dates';
@@ -84,7 +85,7 @@ export class LegalPage {
   private applySeo(p: ContentDetail): void {
     const en = this.en();
     const s = p.summary;
-    this.titleService.setTitle(`${(en && s.titleEn) || s.titleKa} | ${this.t.instant('brand.name')}`);
+    this.titleService.setTitle(seoTitle((en && s.titleEn) || s.titleKa, this.t.instant('brand.name')));
     const description =
       (en && (p.metaDescriptionEn || s.excerptEn)) || p.metaDescriptionKa || s.excerptKa;
     if (description) this.meta.updateTag({ name: 'description', content: description });

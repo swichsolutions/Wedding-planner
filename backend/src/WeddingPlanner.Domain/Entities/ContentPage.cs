@@ -40,6 +40,19 @@ public class ContentPage
     public string? MetaDescriptionKa { get; set; }
     public string? MetaDescriptionEn { get; set; }
 
+    /// <summary>
+    /// A short title for search results, when the headline is too wide for Google to draw whole
+    /// (Georgian letters are wide: about 37 fit). The heading on the page stays the headline.
+    /// </summary>
+    public string? SeoTitleKa { get; set; }
+    public string? SeoTitleEn { get; set; }
+
+    /// <summary>
+    /// The catalog category the page is about (a category slug), so the category's page lists it
+    /// and the page leads to the category. Null for pages about no one category, and for legal pages.
+    /// </summary>
+    public string? CategorySlug { get; set; }
+
     /// <summary>The page's one related action, e.g. "/fotografi" +„ნახე ფოტოგრაფები".</summary>
     public string? ActionPath { get; set; }
     public string? ActionLabelKa { get; set; }

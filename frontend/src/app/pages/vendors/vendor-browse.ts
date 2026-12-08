@@ -5,6 +5,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { VendorCard } from '../../components/vendor-card/vendor-card';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor, VendorFilter } from '../../core/vendor.models';
@@ -29,7 +30,13 @@ import {
 import { LanguageService } from '../../i18n/language.service';
 import { formatGel } from '../../core/money';
 import { VendorInvite } from '../../components/vendor-invite/vendor-invite';
-import { breadcrumbList, catalogTrail, removeJsonLd, setJsonLd, webPage } from '../../core/structured-data';
+import { ContentCard } from '../../components/content-card/content-card';
+import { CatalogTextService } from '../../core/catalog-text.service';
+import { FaqItem } from '../../core/catalog-text.models';
+import { ContentApiService } from '../../core/content-api.service';
+import { ContentSummary } from '../../core/content.models';
+import { renderMarkdown } from '../../core/markdown';
+import { breadcrumbList, catalogTrail, faqPage, itemList, removeJsonLd, setJsonLd, webPage } from '../../core/structured-data';
 
 /** Max-price options per price unit (a venue's 80 ₾ is per guest; a photographer's 1500 per event). */
 const PRICE_BUCKETS: Record<string, number[]> = {
@@ -66,7 +73,7 @@ const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter
  */
 @Component({
   selector: 'app-vendor-browse',
-  imports: [TranslatePipe, VendorCard, RouterLink, VendorInvite],
+  imports: [TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-browse.html',
   styleUrl: './vendor-browse.scss',
@@ -75,6 +82,8 @@ export class VendorBrowse {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly vendorService = inject(VendorService);
+  private readonly textApi = inject(CatalogTextService);
+  private readonly contentApi = inject(ContentApiService);
   private readonly lang = inject(LanguageService);
   private readonly t = inject(TranslateService);
   private readonly titleService = inject(Title);
@@ -196,7 +205,63 @@ export class VendorBrowse {
     const g = this.group();
     const c = this.filter().category;
     if (!g) return 'vendors.title';
-    return c && isCategory(c) ? categoryKey(c).replace('category.', 'categoryPlural.') : `catalog.groups.${g}`;
+    return c && isCategory(c) ? categoryKey(c).replace('category.', 'categoryPlural.') : `catalog.groupHeadings.${g}`;
+  });
+
+  /**
+   * The page's own text (the admin's catalog texts): asked for beside the list, so the server
+   * waits for the slower of the two, not for both; null when none is written or the API is slow.
+   */
+  protected readonly text = toSignal(
+    toObservable(this.slug).pipe(
+      switchMap((slug) => (slug ? this.textApi.get(isCategory(slug) ? 'category' : 'group', slug) : of(null))),
+    ),
+    { initialValue: null },
+  );
+
+  /** The articles about this category (content pages that name it), for the row under the list. */
+  protected readonly articles = toSignal(
+    toObservable(this.slug).pipe(
+      switchMap((slug) => (slug && isCategory(slug) ? this.contentApi.forCategory(slug) : of([] as ContentSummary[]))),
+    ),
+    { initialValue: [] as ContentSummary[] },
+  );
+
+  /** The intro as HTML, in the page's language, or null: then the built-in lead shows. */
+  protected readonly intro = computed(() => {
+    void this.lang.current();
+    const t = this.text();
+    const md = t ? this.pick(t.introKa, t.introEn) : null;
+    return md ? renderMarkdown(md) : null;
+  });
+
+  protected readonly faqs = computed<FaqItem[]>(() => {
+    void this.lang.current();
+    return (this.text()?.faqs ?? [])
+      .map((f) => ({ q: this.pick(f.questionKa, f.questionEn) ?? '', a: this.pick(f.answerKa, f.answerEn) ?? '' }))
+      .filter((f) => f.q && f.a);
+  });
+
+  /** The English text where the page is in English and one is written; else the Georgian. */
+  private pick(ka: string | null, en: string | null): string | null {
+    return (this.lang.current() === 'en' && en) || ka || null;
+  }
+
+  /**
+   * The line under the heading: the category's own where one is written (categoryTag), else its
+   * group's. One per group at least, not one sentence on all 39 catalog pages (the checker counted
+   * it as duplicate text, SEO round of 2026-12-08); the admin's catalog texts replace it where set.
+   */
+  protected readonly leadKey = computed(() => {
+    void this.lang.current();
+    const g = this.group();
+    const c = this.filter().category;
+    if (!g) return 'vendors.subtitle';
+    if (c && isCategory(c)) {
+      const own = `categoryTag.${c}`;
+      if (this.t.instant(own) !== own) return own;
+    }
+    return `catalog.groupLeads.${g}`;
   });
 
   constructor() {
@@ -211,6 +276,8 @@ export class VendorBrowse {
       const c = this.filter().category;
       const slug = this.slug();
       const own = slug ? OWN_SEO[slug] : undefined;
+      const text = this.text();
+      const faqs = this.faqs();
       const tr = (key: string, params?: Record<string, unknown>): string => this.t.instant(key, params);
       let name: string;
       let title: string;
@@ -222,17 +289,25 @@ export class VendorBrowse {
         const pageTitleKey = `vendors.pageTitles.${slug}`;
         const pageTitle = slug ? tr(pageTitleKey) : pageTitleKey;
         title = own ? tr(`${own}Title`) : pageTitle !== pageTitleKey ? pageTitle : name;
-        description = own ? tr(`${own}Meta`) : tr('vendors.metaGroup', { group: name });
+        // a group page describes itself with its own lead; a category with the shared pattern
+        description = own ? tr(`${own}Meta`) : c ? tr('vendors.metaGroup', { group: name }) : tr(`catalog.groupLeads.${g}`);
       } else {
         name = tr('vendors.title');
         title = tr('vendors.seoTitle');
         description = tr('vendors.metaAll');
       }
-      this.titleService.setTitle(`${title} | ${tr('brand.name')}`);
+      // the admin's own title and description for the page win over the built-in ones
+      title = this.pick(text?.seoTitleKa ?? null, text?.seoTitleEn ?? null) ?? title;
+      description = this.pick(text?.metaDescriptionKa ?? null, text?.metaDescriptionEn ?? null) ?? description;
+      this.titleService.setTitle(seoTitle(title, tr('brand.name')));
       this.meta.updateTag({ name: 'description', content: description });
+      // the businesses listed, in their order (the city pages had this; the catalog's did not)
+      const listed = this.results().map((v) => ({ name: v.name, path: `/${v.categorySlug}/${v.citySlug}/${v.slug}` }));
       setJsonLd(doc, JSON_LD_ID, [
         webPage('CollectionPage', { name, description, path: slug ? `/${slug}` : '/vendors', lang }),
         breadcrumbList(catalogTrail(tr, g, c)),
+        ...(listed.length ? [itemList(name, listed)] : []),
+        ...(faqs.length ? [faqPage(faqs.map((f) => ({ question: f.q, answer: f.a })))] : []),
       ]);
     });
     // A group, a category or a filtered view with no vendors in it is a thin page: out of the

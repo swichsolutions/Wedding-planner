@@ -8,6 +8,9 @@
       <button type="button" (click)="setTab('content')" [attr.aria-current]="tab() === 'content' ? 'page' : null">
         {{ 'adminPage.tabContent' | translate }}
       </button>
+      <button type="button" (click)="setTab('catalogText')" [attr.aria-current]="tab() === 'catalogText' ? 'page' : null">
+        {{ 'adminPage.tabCatalogText' | translate }}
+      </button>
       <button type="button" (click)="setTab('claims')" [attr.aria-current]="tab() === 'claims' ? 'page' : null">
         {{ 'adminPage.tabClaims' | translate }}
       </button>
@@ -19,6 +22,8 @@
 
   @if (tab() === 'content') {
     <app-admin-content />
+  } @else if (tab() === 'catalogText') {
+    <app-admin-catalog-text />
   } @else if (tab() === 'emails') {
     <!-- The e-mails of the accounts that agreed to news (the box at sign-up, the switch on the
          account page), as a file for a mailing tool. Nothing is sent from here. -->

@@ -13,6 +13,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { catchError, map, of, switchMap } from 'rxjs';
 
+import { categoryKey, categoryPath } from '../../core/catalog';
+import { seoTitle } from '../../core/page-title';
 import { ContentCard } from '../../components/content-card/content-card';
 import { ShareButton } from '../../components/share-button/share-button';
 import { ContentDetail as Detail, ContentKind, GUIDES_PATH, KIND_SECTION } from '../../core/content.models';
@@ -111,7 +113,13 @@ export class ContentDetailPage implements OnDestroy {
    * saved with an address from before 2026-11-13 ("/vendors?category=x") links to today's. */
   protected readonly action = computed<{ tree: UrlTree; label: string } | null>(() => {
     const p = this.page();
-    if (!p?.actionPath) return null;
+    if (!p) return null;
+    if (!p.actionPath) {
+      // no action of its own: a page about a category leads to that category's page
+      if (!p.categorySlug) return null;
+      const category = this.t.instant(categoryKey(p.categorySlug).replace('category.', 'categoryPlural.'));
+      return { tree: this.router.parseUrl(categoryPath(p.categorySlug)), label: this.t.instant('guides.categoryAction', { category }) };
+    }
     const path = movedAddress(p.actionPath) ?? p.actionPath;
     return { tree: this.router.parseUrl(path), label: this.pick(p.actionLabelKa, p.actionLabelEn) };
   });
@@ -159,7 +167,8 @@ export class ContentDetailPage implements OnDestroy {
     const headline = this.title();
     const description =
       this.pick(p.metaDescriptionKa, p.metaDescriptionEn) || this.excerpt() || this.t.instant(`guides.${this.prefix}Meta`);
-    this.titleService.setTitle(`${headline} | ${brand}`);
+    // the admin's short title for search results where the headline is too wide; the heading stays
+    this.titleService.setTitle(seoTitle(this.pick(p.seoTitleKa, p.seoTitleEn) || headline, brand));
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: headline });
     this.meta.updateTag({ property: 'og:description', content: description });
@@ -181,8 +190,8 @@ export class ContentDetailPage implements OnDestroy {
         ...(p.summary.publishedAt ? { datePublished: p.summary.publishedAt } : {}),
         ...(p.updatedAt ? { dateModified: p.updatedAt } : {}),
         inLanguage: lang,
-        author: { '@type': 'Organization', name: brand },
-        publisher: { '@type': 'Organization', name: brand },
+        author: { '@type': 'Organization', name: brand, url: '/' },
+        publisher: { '@type': 'Organization', name: brand, url: '/', logo: '/icon-512.png' },
       },
       webPage('WebPage', { name: headline, description, path, lang }),
       // the page's visible trail (hub → section), from the home page, ending at the article

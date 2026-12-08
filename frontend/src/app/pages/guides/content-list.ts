@@ -5,6 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 
+import { seoTitle } from '../../core/page-title';
 import { ContentCard } from '../../components/content-card/content-card';
 import { ContentApiService } from '../../core/content-api.service';
 import { CONTENT_TOPICS, ContentKind, ContentSummary, GUIDES_PATH, KIND_SECTION } from '../../core/content.models';
@@ -62,7 +63,7 @@ export class ContentList {
   constructor() {
     const title = this.t.instant(`guides.${this.prefix}Title`);
     const description = this.t.instant(`guides.${this.prefix}Meta`);
-    this.titleService.setTitle(`${title} | ${this.t.instant('brand.name')}`);
+    this.titleService.setTitle(seoTitle(title, this.t.instant('brand.name')));
     this.meta.updateTag({ name: 'description', content: description });
     const doc = inject(DOCUMENT);
     const lang = inject(LanguageService).current();

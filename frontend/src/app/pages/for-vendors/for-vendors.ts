@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { seoTitle } from '../../core/page-title';
 
 @Component({
   selector: 'app-for-vendors',
@@ -19,7 +20,7 @@ export class ForVendors {
 
   constructor() {
     const t = inject(TranslateService);
-    inject(Title).setTitle(`${t.instant('forVendors.title')} | ${t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(t.instant('forVendors.title'), t.instant('brand.name')));
     inject(Meta).updateTag({ name: 'description', content: t.instant('forVendors.subtitle') });
   }
 }

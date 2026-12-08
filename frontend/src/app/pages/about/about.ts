@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { seoTitle } from '../../core/page-title';
 
 @Component({
   selector: 'app-about',
@@ -31,7 +32,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 export class About {
   constructor() {
     const t = inject(TranslateService);
-    inject(Title).setTitle(`${t.instant('about.title')} | ${t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(t.instant('about.title'), t.instant('brand.name')));
     // The page's own text, not the site-wide default: the paragraph that says what the
     // platform does (the first one speaks about the couple's decisions).
     inject(Meta).updateTag({ name: 'description', content: t.instant('about.body3') });

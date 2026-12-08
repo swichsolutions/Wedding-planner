@@ -4,7 +4,12 @@
       <h1 class="cat__title">
         {{ headingKey() | translate }}
       </h1>
-      <p class="cat__lead">{{ 'vendors.subtitle' | translate }}</p>
+      <!-- the page's own intro (admin, „კატალოგის ტექსტები"), else the built-in line -->
+      @if (intro(); as intro) {
+        <div class="cat__lead cat__intro prose" [innerHTML]="intro"></div>
+      } @else {
+        <p class="cat__lead">{{ leadKey() | translate }}</p>
+      }
       <form class="cat__search" role="search" (submit)="search($event, q.value)">
         <label class="cat__search-label" for="cat-q">{{ 'vendors.searchLabel' | translate }}</label>
         <input id="cat-q" #q type="search" name="q" autocomplete="off" enterkeyhint="search"
@@ -186,6 +191,30 @@
           }
         }
       </div>
+    }
+    <!-- what is written about this category: its articles and the questions couples ask -->
+    @if (articles().length) {
+      <section class="cat__more" aria-labelledby="cat-articles-h">
+        <h2 id="cat-articles-h" class="cat__h2">{{ 'vendors.articlesTitle' | translate }}</h2>
+        <ul class="cat__articles" role="list">
+          @for (a of articles(); track a.slug) {
+            <li><app-content-card [item]="a" /></li>
+          }
+        </ul>
+      </section>
+    }
+    @if (faqs().length) {
+      <section class="cat__more" aria-labelledby="cat-faq-h">
+        <h2 id="cat-faq-h" class="cat__h2">{{ 'vendors.faqTitle' | translate }}</h2>
+        <div class="cat__faq">
+          @for (f of faqs(); track f.q) {
+            <details class="cat__faq-item">
+              <summary>{{ f.q }}</summary>
+              <p>{{ f.a }}</p>
+            </details>
+          }
+        </div>
+      </section>
     }
     @if (!loading() && !loadError()) {
       <app-vendor-invite />

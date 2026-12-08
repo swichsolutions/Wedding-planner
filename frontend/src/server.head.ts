@@ -4,6 +4,8 @@
 
 export const ORIGIN = 'https://weddingplanner.ge';
 const DEFAULT_IMAGE = `${ORIGIN}/media/og-default.jpg`;
+import { APEX } from './server.redirects';
+
 const SITE = 'WeddingPlanner';
 
 /** Who we are, on the home page, for search engines and AI assistants. */
@@ -107,5 +109,11 @@ export async function withFinishedHead(res: Response, requestUrl: string): Promi
   const headers = new Headers(res.headers);
   headers.delete('content-length');
   headers.set('link', SITE_LINKS);
+  headers.set('x-content-type-options', 'nosniff');
+  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+  // The same pages on another host (the *.workers.dev preview, an old demo) are a copy: search
+  // engines must index the live site alone. The local servers are not search engines' business.
+  const host = new URL(requestUrl).hostname;
+  if (host !== APEX && host !== `www.${APEX}` && host !== 'localhost' && host !== '127.0.0.1') headers.set('x-robots-tag', 'noindex');
   return new Response(finishHead(await res.text(), requestUrl), { status: res.status, statusText: res.statusText, headers });
 }

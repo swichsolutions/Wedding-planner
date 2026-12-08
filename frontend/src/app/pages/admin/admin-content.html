@@ -95,6 +95,19 @@
         }
       </div>
 
+      @if (kind() !== 'legal') {
+        <div class="ac-field">
+          <label for="ac-category">{{ 'adminContent.fCategory' | translate }}</label>
+          <select id="ac-category" formControlName="categorySlug">
+            <option value="">{{ 'adminContent.noCategory' | translate }}</option>
+            @for (c of categories; track c.slug) {
+              <option [value]="c.slug">{{ categoryKey(c.slug) | translate }}</option>
+            }
+          </select>
+          <span class="ac-hint">{{ 'adminContent.categoryHint' | translate }}</span>
+        </div>
+      }
+
       <div class="ac-field">
         <label for="ac-title-ka">{{ 'adminContent.fTitleKa' | translate }} *</label>
         <input id="ac-title-ka" type="text" formControlName="titleKa" aria-required="true"
@@ -106,6 +119,18 @@
       <div class="ac-field">
         <label for="ac-title-en">{{ 'adminContent.fTitleEn' | translate }}</label>
         <input id="ac-title-en" type="text" formControlName="titleEn" lang="en" />
+      </div>
+      <!-- a short title for search results, where the headline is too wide for Google -->
+      <div class="ac-grid">
+        <div class="ac-field">
+          <label for="ac-seo-title-ka">{{ 'adminContent.fSeoTitleKa' | translate }}</label>
+          <input id="ac-seo-title-ka" type="text" formControlName="seoTitleKa" />
+          <span class="ac-hint">{{ 'adminContent.seoTitleHint' | translate: { n: form.controls.seoTitleKa.value.length } }}</span>
+        </div>
+        <div class="ac-field">
+          <label for="ac-seo-title-en">{{ 'adminContent.fSeoTitleEn' | translate }}</label>
+          <input id="ac-seo-title-en" type="text" formControlName="seoTitleEn" lang="en" />
+        </div>
       </div>
 
       <div class="ac-field">

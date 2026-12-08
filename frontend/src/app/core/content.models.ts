@@ -69,6 +69,11 @@ export interface ContentDetail {
   bodyEn: string | null;
   metaDescriptionKa: string | null;
   metaDescriptionEn: string | null;
+  /** A short title for search results, when the headline is too wide for Google; else null. */
+  seoTitleKa: string | null;
+  seoTitleEn: string | null;
+  /** The catalog category the page is about (a category slug), if one. */
+  categorySlug: string | null;
   actionPath: string | null;
   actionLabelKa: string | null;
   actionLabelEn: string | null;

@@ -17,7 +17,9 @@
                     [attr.aria-label]="'gallery.fullscreen' | translate">
                     <!-- decorative: the photo again, blurred, beside it -->
                     @let bg = backdrop(p.url);
-                    <img class="gallery__backdrop" [class.is-baked]="bg.baked" [src]="bg.src" alt=""
+                    <!-- (its alt is the photo's: hidden from screen readers either way, and Bing's
+                         scan counts an empty alt as a missing one, 2026-12-08) -->
+                    <img class="gallery__backdrop" [class.is-baked]="bg.baked" [src]="bg.src" [alt]="p.alt"
                       aria-hidden="true" [attr.loading]="loadingFor(i, 2)" />
                     <img [src]="sized(p.url, 1600)" [alt]="p.alt" width="1200" height="900"
                       [attr.loading]="loadingFor(i, 2)" [attr.fetchpriority]="i === 0 ? 'high' : null" />
@@ -195,7 +197,11 @@
       <!-- ---------- about ---------- -->
       <section class="about">
         <h2>{{ 'profile.about' | translate }}</h2>
-        <p class="about__bio">{{ v.bio }}</p>
+        <!-- the profile's facts in one sentence, then the business's own words -->
+        <p class="about__facts">{{ factLine(v) }}</p>
+        @if (v.bio.trim()) {
+          <p class="about__bio">{{ v.bio }}</p>
+        }
       </section>
 
       <!-- ---------- videos: the business's own, played in place once pressed ---------- -->
@@ -226,11 +232,7 @@
             @if (v.servedRegions.length) {
               <div class="facts__row">
                 <dt>{{ 'profile.servesAlso' | translate }}</dt>
-                <dd>
-                  @for (r of v.servedRegions; track r; let last = $last) {
-                    {{ 'catalog.regions.' + r | translate }}@if (!last) {, }
-                  }
-                </dd>
+                <dd>{{ servedLabel(v) }}</dd>
               </div>
             }
             @if (v.capacityMax) {

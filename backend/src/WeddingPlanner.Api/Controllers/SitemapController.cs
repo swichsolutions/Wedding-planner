@@ -17,10 +17,13 @@ namespace WeddingPlanner.Api.Controllers;
 /// Search engines read it at the site's own /sitemap.xml: the live Worker fetches it from here
 /// (frontend/src/server.edge.ts); behind a reverse proxy, route /sitemap.xml to the API alongside
 /// /api and /uploads (CLAUDE.md §10). A lastmod only where a real date exists, since a
-/// fabricated one is worse than none: a vendor page's is the newer of the vendor's CreatedAt (a
-/// vendor carries no UpdatedAt) and its newest review; a catalog or landing page takes the newest
-/// of the vendors it lists; an editorial page its UpdatedAt ?? PublishedAt, its section the newest
-/// of its pages. The home page, the schedules, the tools and the company pages have none.
+/// fabricated one is worse than none: a vendor page's is the newest of the vendor's last edit
+/// (UpdatedAt, else CreatedAt) and its newest review; a catalog or landing page takes the newest
+/// of the vendors it lists and of its own editorial text; an editorial page its UpdatedAt ??
+/// PublishedAt, its section the newest of its pages. The home page, the schedules, the tools and
+/// the company pages have none. A vendor's photos go with its page (Google Images), and a
+/// category×city page is listed once it has two businesses: with one it is noindex on the site
+/// (2026-12-08).
 /// </summary>
 [ApiController]
 public class SitemapController : ControllerBase
@@ -55,19 +58,34 @@ public class SitemapController : ControllerBase
                 v.CitySlug,
                 v.Slug,
                 v.CreatedAt,
+                v.UpdatedAt,
                 LastReview = v.Reviews.Max(r => (DateTimeOffset?)(r.UpdatedAt ?? r.CreatedAt)),
+                Photos = v.Photos.OrderBy(p => p.SortOrder).ThenBy(p => p.Id).Select(p => p.Url).Take(MaxImages).ToList(),
             })
             .OrderBy(v => v.CategorySlug).ThenBy(v => v.CitySlug).ThenBy(v => v.Slug)
             .ToListAsync();
-        // a vendor page last changed when the vendor joined or a review was written or edited
+        // a vendor page last changed when the profile was edited (or made), or a review was written or edited
         var listed = vendors
-            .Select(v => (v.GroupKey, v.CategorySlug, v.CitySlug, v.Slug,
-                          At: v.LastReview > v.CreatedAt ? v.LastReview.Value : v.CreatedAt))
+            .Select(v =>
+            {
+                var edited = v.UpdatedAt ?? v.CreatedAt;
+                return new
+                {
+                    v.GroupKey, v.CategorySlug, v.CitySlug, v.Slug, v.Photos,
+                    At = v.LastReview > edited ? v.LastReview.Value : edited,
+                };
+            })
             .ToList();
+        // the catalog pages' own text moves their date too
+        var texts = await _db.CatalogTexts.AsNoTracking()
+            .Select(t => new { t.Scope, t.Key, t.UpdatedAt })
+            .ToListAsync();
+        DateTimeOffset? TextAt(CatalogTextScope scope, string key) =>
+            texts.Where(t => t.Scope == scope && t.Key == key).Select(t => (DateTimeOffset?)t.UpdatedAt).FirstOrDefault();
 
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.Append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+        sb.Append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n");
 
         AppendUrl(sb, $"{origin}/");
         AppendUrl(sb, $"{origin}/vendors", Newest(listed.Select(v => v.At)));
@@ -77,18 +95,22 @@ public class SitemapController : ControllerBase
         {
             var inGroup = listed.Where(v => v.GroupKey == group).ToList();
             if (inGroup.Count > 0 && SiteAddresses.GroupSlugs.TryGetValue(group, out var groupSlug))
-                AppendUrl(sb, $"{origin}/{groupSlug}", Newest(inGroup.Select(v => v.At)));
+                AppendUrl(sb, $"{origin}/{groupSlug}", Newest(inGroup.Select(v => (DateTimeOffset?)v.At).Append(TextAt(CatalogTextScope.Group, groupSlug))));
         }
         foreach (var category in CategoryCatalog.Categories)
         {
             var inCategory = listed.Where(v => v.CategorySlug == category.Slug).ToList();
             if (inCategory.Count > 0)
-                AppendUrl(sb, $"{origin}/{category.Slug}", Newest(inCategory.Select(v => v.At)));
+                AppendUrl(sb, $"{origin}/{category.Slug}", Newest(inCategory.Select(v => (DateTimeOffset?)v.At).Append(TextAt(CatalogTextScope.Category, category.Slug))));
         }
-        foreach (var p in listed.GroupBy(v => (v.CategorySlug, v.CitySlug)))
-            AppendUrl(sb, $"{origin}/{p.Key.CategorySlug}/{p.Key.CitySlug}", Newest(p.Select(v => v.At)));
+        // a city page with one business is thin: noindex on the site until a second one arrives
+        foreach (var p in listed.GroupBy(v => (v.CategorySlug, v.CitySlug)).Where(p => p.Count() >= 2))
+        {
+            var key = $"{p.Key.CategorySlug}/{p.Key.CitySlug}";
+            AppendUrl(sb, $"{origin}/{key}", Newest(p.Select(v => (DateTimeOffset?)v.At).Append(TextAt(CatalogTextScope.CategoryCity, key))));
+        }
         foreach (var v in listed)
-            AppendUrl(sb, $"{origin}/{v.CategorySlug}/{v.CitySlug}/{v.Slug}", v.At);
+            AppendUrl(sb, $"{origin}/{v.CategorySlug}/{v.CitySlug}/{v.Slug}", v.At, v.Photos);
 
         // Pages that are always there: the example day schedules (each has its own page), what
         // the couples' tools do, and the company pages.
@@ -129,18 +151,24 @@ public class SitemapController : ControllerBase
         return Content(sb.ToString(), "application/xml", Encoding.UTF8);
     }
 
+    /// <summary>Photos per vendor page; Google reads up to a thousand, a profile holds twenty.</summary>
+    private const int MaxImages = 20;
+
     /// <summary>The latest of some dates, or null when none of them is known.</summary>
     private static DateTimeOffset? Newest(IEnumerable<DateTimeOffset?> dates) => dates.Max();
 
     private static DateTimeOffset? Newest(IEnumerable<DateTimeOffset> dates) =>
         dates.Select(d => (DateTimeOffset?)d).Max();
 
-    private static void AppendUrl(StringBuilder sb, string loc, DateTimeOffset? lastmod = null)
+    private static void AppendUrl(StringBuilder sb, string loc, DateTimeOffset? lastmod = null, IEnumerable<string>? images = null)
     {
         sb.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(loc)).Append("</loc>");
         // a W3C date (the UTC day): the day is all a search engine needs
         if (lastmod is { } at)
             sb.Append("<lastmod>").Append(at.UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)).Append("</lastmod>");
+        // the page's photos, for image search (the stored file: Google picks its own sizes)
+        foreach (var image in images ?? Array.Empty<string>())
+            sb.Append("<image:image><image:loc>").Append(System.Security.SecurityElement.Escape(image)).Append("</image:loc></image:image>");
         sb.Append("</url>\n");
     }
 }

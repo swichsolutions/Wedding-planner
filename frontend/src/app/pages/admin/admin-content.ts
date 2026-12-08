@@ -35,7 +35,7 @@ import {
   LEGAL_SLUGS,
 } from '../../core/content.models';
 import { AdminService, AdminVendor } from '../../core/admin.service';
-import { CATEGORIES, categoryPath } from '../../core/catalog';
+import { CATEGORIES, categoryKey, categoryPath } from '../../core/catalog';
 import { ConfirmService } from '../../core/confirm.service';
 import { movedAddress } from '../../core/old-addresses';
 import { SCHEDULES_PATH } from '../../core/schedule-addresses';
@@ -103,6 +103,9 @@ export class AdminContent {
   protected readonly legalSlugs = LEGAL_SLUGS;
   protected readonly toolPresets = TOOL_PRESETS;
   protected readonly categoryPresets = CATEGORY_PRESETS;
+  /** The catalog categories a page can be about (the category page then lists it). */
+  protected readonly categories = CATEGORIES;
+  protected readonly categoryKey = categoryKey;
 
   // ---- list ----
   protected readonly rows = signal<AdminContentRow[]>([]);
@@ -143,6 +146,9 @@ export class AdminContent {
     bodyEn: [''],
     metaDescriptionKa: ['', Validators.maxLength(320)],
     metaDescriptionEn: ['', Validators.maxLength(320)],
+    seoTitleKa: ['', Validators.maxLength(120)],
+    seoTitleEn: ['', Validators.maxLength(120)],
+    categorySlug: [''],
     actionPreset: [''],
     actionPath: ['', Validators.maxLength(300)],
     actionLabelKa: ['', Validators.maxLength(80)],
@@ -456,6 +462,9 @@ export class AdminContent {
         bodyEn: page.bodyEn ?? '',
         metaDescriptionKa: page.metaDescriptionKa ?? '',
         metaDescriptionEn: page.metaDescriptionEn ?? '',
+        seoTitleKa: page.seoTitleKa ?? '',
+        seoTitleEn: page.seoTitleEn ?? '',
+        categorySlug: page.categorySlug ?? '',
         actionPreset: this.presetFor(page.actionPath, page.actionLabelKa),
         actionPath: page.actionPath ?? '',
         actionLabelKa: page.actionLabelKa ?? '',
@@ -485,6 +494,9 @@ export class AdminContent {
       bodyEn: opt(v.bodyEn),
       metaDescriptionKa: opt(v.metaDescriptionKa),
       metaDescriptionEn: opt(v.metaDescriptionEn),
+      seoTitleKa: opt(v.seoTitleKa),
+      seoTitleEn: opt(v.seoTitleEn),
+      categorySlug: v.categorySlug || null,
       actionPath: hasAction ? v.actionPath.trim() : null,
       actionLabelKa: hasAction ? opt(v.actionLabelKa) : null,
       actionLabelEn: hasAction ? opt(v.actionLabelEn) : null,

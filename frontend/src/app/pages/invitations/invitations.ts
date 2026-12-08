@@ -3,6 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { AuthService } from '../../core/auth.service';
 import { img } from '../../core/catalog';
 import { breadcrumbList, removeJsonLd, setJsonLd, webPage } from '../../core/structured-data';
@@ -107,7 +108,7 @@ export class Invitations {
     const t = inject(TranslateService);
     // its own title for the search it answers, „ონლაინ მოსაწვევი" (2026-11-13; word order as
     // searched since 2026-11-16, when Search Console showed that search)
-    inject(Title).setTitle(`${t.instant('invitationsPage.seoTitle')} | ${t.instant('brand.name')}`);
+    inject(Title).setTitle(seoTitle(t.instant('invitationsPage.seoTitle', { n: WEDDING_TEMPLATES.length }), t.instant('brand.name')));
     const description = t.instant('invitationsPage.meta', { n: WEDDING_TEMPLATES.length });
     inject(Meta).updateTag({ name: 'description', content: description });
     // what the page is (its heading) and its visible trail, where it keeps the short name

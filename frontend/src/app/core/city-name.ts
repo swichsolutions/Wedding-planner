@@ -7,7 +7,8 @@
  * grammar engine.
  */
 export function cityLocativeKa(name: string): string {
-  const trimmed = name.trim();
+  // (a name typed with a full stop or comma at its end: "სოფელი თოხლიაური." is a live one)
+  const trimmed = name.trim().replace(/[\s.,;:!?]+$/, '');
   if (!trimmed) return trimmed;
   return (trimmed.endsWith('ი') ? trimmed.slice(0, -1) : trimmed) + 'ში';
 }

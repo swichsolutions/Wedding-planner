@@ -1,8 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../core/auth.service';
+import { faqPage, removeJsonLd, setJsonLd } from '../../core/structured-data';
+import { LanguageService } from '../../i18n/language.service';
 
 /** One "next step" card under the tips: `${prefix}.${key}Title|Text|Cta` + a route. */
 export interface LandingNextLink {
@@ -51,6 +53,25 @@ export class FeatureLanding {
   protected readonly roleNoticeKey = computed(() =>
     this.auth.isAdmin() ? 'featureLanding.signedInAdmin' : 'featureLanding.signedInVendor',
   );
+
+  constructor() {
+    // The questions as FAQPage data in the head, rendered on the server with the rest of the
+    // landing (the home page's FAQ had it, these three did not; SEO round of 2026-12-08).
+    const doc = inject(DOCUMENT);
+    const t = inject(TranslateService);
+    const lang = inject(LanguageService);
+    const id = 'landing-faq-jsonld';
+    effect(() => {
+      void lang.current();
+      const p = this.prefix();
+      const items = this.range(this.faqs()).map((n) => ({
+        question: t.instant(`${p}.faq${n}q`),
+        answer: t.instant(`${p}.faq${n}a`),
+      }));
+      setJsonLd(doc, id, faqPage(items));
+    });
+    inject(DestroyRef).onDestroy(() => removeJsonLd(doc, id));
+  }
 
   protected range(n: number): number[] {
     return Array.from({ length: n }, (_, i) => i + 1);

@@ -18,11 +18,18 @@ export const SITE_ORIGIN = 'https://weddingplanner.ge';
 const ADDRESS_KEYS = new Set(['url', 'item', '@id', 'image', 'logo', 'mainEntityOfPage']);
 
 function absoluteAddresses(key: string, value: unknown): unknown {
-  if (typeof value === 'string' && ADDRESS_KEYS.has(key) && value.startsWith('/') && !value.startsWith('//')) {
+  if (
+    typeof value === 'string' &&
+    ADDRESS_KEYS.has(key) &&
+    value.startsWith('/') &&
+    !value.startsWith('//')
+  ) {
     return SITE_ORIGIN + value;
   }
   if (Array.isArray(value) && ADDRESS_KEYS.has(key)) {
-    return value.map((v) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? SITE_ORIGIN + v : v));
+    return value.map((v) =>
+      typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? SITE_ORIGIN + v : v,
+    );
   }
   return value;
 }
@@ -37,7 +44,12 @@ export function breadcrumbList(crumbs: Crumb[]) {
   return {
     '@context': CONTEXT,
     '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.path })),
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: c.path,
+    })),
   };
 }
 
@@ -45,7 +57,11 @@ export function breadcrumbList(crumbs: Crumb[]) {
  * The catalog's trail, the way its menu goes: home → „სივრცეები და მომსახურებები" → the group →
  * the category (plural, as its page is titled). `tr` is the page's translate.instant.
  */
-export function catalogTrail(tr: (key: string) => string, group: GroupKey | null, category?: string | null): Crumb[] {
+export function catalogTrail(
+  tr: (key: string) => string,
+  group: GroupKey | null,
+  category?: string | null,
+): Crumb[] {
   const crumbs: Crumb[] = [
     { name: tr('nav.home'), path: '/' },
     { name: tr('vendors.title'), path: '/vendors' },
@@ -53,7 +69,10 @@ export function catalogTrail(tr: (key: string) => string, group: GroupKey | null
   const g = group ?? (category ? groupOf(category) : undefined);
   if (g) crumbs.push({ name: tr(`catalog.groups.${g}`), path: groupPath(g) });
   if (category && isCategory(category)) {
-    crumbs.push({ name: tr(categoryKey(category).replace('category.', 'categoryPlural.')), path: categoryPath(category) });
+    crumbs.push({
+      name: tr(categoryKey(category).replace('category.', 'categoryPlural.')),
+      path: categoryPath(category),
+    });
   }
   return crumbs;
 }
@@ -70,6 +89,38 @@ export function webPage(
     url: page.path,
     inLanguage: page.lang,
     isPartOf: { '@type': 'WebSite', name: 'WeddingPlanner', url: '/' },
+  };
+}
+
+/**
+ * The questions a page answers, as FAQPage data: AI assistants and Bing read it; Google shows it
+ * for few sites now but still reads it. From the page's own visible questions only.
+ */
+export function faqPage(items: { question: string; answer: string }[]) {
+  return {
+    '@context': CONTEXT,
+    '@type': 'FAQPage',
+    mainEntity: items.map((i) => ({
+      '@type': 'Question',
+      name: i.question,
+      acceptedAnswer: { '@type': 'Answer', text: i.answer },
+    })),
+  };
+}
+
+/** What a list page lists, in its order, each entry with its own address. */
+export function itemList(name: string, items: { name: string; path: string }[]) {
+  return {
+    '@context': CONTEXT,
+    '@type': 'ItemList',
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: it.name,
+      url: it.path,
+    })),
   };
 }
 

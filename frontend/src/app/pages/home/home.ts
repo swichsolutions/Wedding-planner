@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
+import { seoTitle } from '../../core/page-title';
 import { AuthService } from '../../core/auth.service';
 import { Reveal } from '../../core/reveal.directive';
 import { ScrollStage } from '../../core/scroll-stage.directive';
@@ -78,7 +79,7 @@ export class Home {
   constructor() {
     const destroyRef = inject(DestroyRef);
     const translate = inject(TranslateService);
-    inject(Title).setTitle(translate.instant('home.metaTitle'));
+    inject(Title).setTitle(seoTitle(translate.instant('home.metaTitle'), translate.instant('brand.name')));
     inject(Meta).updateTag({ name: 'description', content: translate.instant('home.metaDescription') });
     // The hero render and the brand faces are used on this page only, so they are
     // preloaded from here (in the server-rendered head of '/'), not from index.html for
