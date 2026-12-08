@@ -30,7 +30,7 @@ main {
 }
 
 // =============================================================================
-// Wordmark — condensed display face, clay full stop. Placeholder brand name.
+// Wordmark — the gold knot and the name in the text face. Placeholder brand name.
 // =============================================================================
 .wordmark {
   // the text face, heavy: the logo's own letters, not a heading (the heading face draws
@@ -53,10 +53,6 @@ main {
     color: var(--ink);
   }
 
-  &__dot {
-    color: var(--ink);
-  }
-
   // the gold knot, the same drawing as the favicon
   &__knot {
     display: inline-block;
@@ -76,10 +72,6 @@ main {
 
     &:hover {
       color: var(--on-spruce);
-    }
-
-    .wordmark__dot {
-      color: inherit;
     }
   }
 }
@@ -179,10 +171,6 @@ main {
         color: #fff;
         border-color: #fff;
       }
-    }
-
-    .wordmark__dot {
-      color: inherit;
     }
 
     .hdr__cta {
