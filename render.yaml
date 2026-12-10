@@ -55,6 +55,11 @@ services:
         value: https://weddingplanner.ge
       - key: Cors__AllowedOrigins__1
         value: https://www.weddingplanner.ge
+      # The site's preview (frontend: npm run deploy:preview), where a build is tried before it
+      # goes on the domain. Without this the pages still open there, but everything the browser
+      # itself asks the API fails (a changed filter, sign-in, saving, messages). 2026-12-10.
+      - key: Cors__AllowedOrigins__2
+        value: https://weddingplanner-web-preview.swichsolutions.workers.dev
       - key: Site__PublicOrigin
         value: https://weddingplanner.ge # canonical origin for sitemap.xml and e-mail links
       # ---- photos: Cloudinary (persistent). Without it uploads land on the container's disk

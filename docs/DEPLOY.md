@@ -25,7 +25,7 @@ Costs: Cloudflare Free (Workers: 100k requests/day), Render Starter ≈ $7/month
 
 Done on 2026-11-05: zone `weddingplanner.ge` added to the swichsolutions@gmail.com Cloudflare account (Free plan); nameservers at Magticom switched to `aryanna.ns.cloudflare.com` / `koa.ns.cloudflare.com` (the .ge registry already shows them; the zone activates once Cloudflare's check sees them); SSL mode Full; Always Use HTTPS on; DNS record `api` CNAME → `weddingplanner-api.onrender.com`, DNS only. Also done on 2026-11-05: Neon project `weddingplanner-prod` (Frankfurt, Postgres 18, database `neondb`) created next to the demo project `Wedding`; Render `weddingplanner-api` has the custom domain `api.weddingplanner.ge` (verified, certificate issued, `/health` answers 200 over HTTPS) and the Production environment variables from `render.yaml` (`Cors__AllowedOrigins__2=https://weddingplanner-web.onrender.com` keeps the old demo frontend working meanwhile; `LocalUploads__PublicBase` removed). The service is Blueprint-managed and linked to GitHub `main`, so a merge to `main` with `plan: starter` in `render.yaml` may apply the plan change by itself.
 Later on 2026-11-05: `main` fast-forwarded to 67e0ca5 and deployed on Render; instance type Starter; `ConnectionStrings__Default` switched to the new Neon database (migrations ran, vendor list empty); zone active on Cloudflare; Wrangler logged in on Beka's laptop (OAuth, swichsolutions account); `npm run deploy:preview` → https://weddingplanner-web-preview.swichsolutions.workers.dev and `npm run deploy:live` → https://weddingplanner.ge + www (DNS records and certificate created by the deploy).
-Still open: Cloudinary, Resend SMTP, Google OAuth origin, Search Console, and deleting the old Render demo frontend `weddingplanner-web` (then drop `Cors__AllowedOrigins__2`).
+Still open: Cloudinary, Resend SMTP, Google OAuth origin, Search Console, and deleting the old Render demo frontend `weddingplanner-web` (its `Cors__AllowedOrigins__2` is already gone; since 2026-12-10 that slot is the preview's address).
 
 ## One-time setup (dashboard work, in this order)
 
@@ -85,7 +85,11 @@ npm run deploy:live         # build + deploy to weddingplanner.ge and www.weddin
 ```
 
 - `deploy:preview` is for checking a build before it goes on the real domain. It talks to the
-  real API (`api.weddingplanner.ge`), so the API must be up first.
+  real API (`api.weddingplanner.ge`), so the API must be up first, and the API must allow the
+  preview's address (`Cors__AllowedOrigins__2` in `render.yaml`, since 2026-12-10): without it
+  the pages open, but whatever the browser itself asks the API fails (a changed filter,
+  sign-in, saving). It builds what is in the folder, not what is committed: with unfinished work
+  lying there, build from a clean export of the commit (`git archive <branch> frontend`).
 - `deploy:live` creates the DNS records and certificates for both hostnames on the first run
   (`env.live.routes` with `custom_domain` in `wrangler.jsonc`). It fails until the zone is Active and
   while `@`/`www` still have other DNS records.
