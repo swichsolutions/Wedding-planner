@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -198,6 +199,11 @@
       color: var(--ink);
       font-weight: var(--fw-semibold);
     }
+  }
+
+  @include motion.slide-indicator('button.is-active') {
+    border-radius: var(--radius-md);
+    background: var(--paper-deep);
   }
 }
 

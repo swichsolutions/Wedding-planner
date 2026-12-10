@@ -19,10 +19,36 @@
   cursor: pointer;
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out), transform var(--dur-spring) var(--ease-press);
 
-  &:active {
-    transform: translateY(1px);
+  // Pressed: the button gives a little under the finger, fast, and springs back when let go
+  // (the transition above is the way back; the one here is the way down).
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-press);
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+// ---- A heart that was just saved (the card's heart, the profile's save button) ----
+// The class is on the button only for the tap that saved it, never for a heart that arrives
+// saved, so a list of saved cards doesn't pop when it opens.
+.heart-pop > svg {
+  animation: heart-pop 460ms var(--ease-out) both;
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  45% {
+    transform: scale(1.24);
+  }
+  72% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 

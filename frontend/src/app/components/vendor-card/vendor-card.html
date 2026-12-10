@@ -64,6 +64,7 @@
   @if (showSave()) {
     <button class="vendor-card__save" type="button" (click)="toggleSave($event)"
       [class.is-saved]="wishlist.isSaved(vendor().id)"
+      [class.heart-pop]="justSaved()" (animationend)="justSaved.set(false)"
       [attr.aria-pressed]="wishlist.isSaved(vendor().id)"
       [attr.aria-label]="'featured.save' | translate">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"

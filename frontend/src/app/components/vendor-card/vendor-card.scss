@@ -180,18 +180,33 @@
     cursor: pointer;
     box-shadow: var(--shadow-xs);
     transition: color var(--dur-fast) var(--ease-out),
-      background var(--dur-fast) var(--ease-out);
+      background var(--dur-fast) var(--ease-out), transform var(--dur-spring) var(--ease-spring);
+
+    // The heart is filled all the time and the fill only shows once saved, so it can fade in
+    // (a fill of "none" can't). The pop itself is .heart-pop in styles/_components.scss.
+    svg {
+      fill: currentColor;
+      fill-opacity: 0;
+      transition: fill-opacity var(--dur-base) var(--ease-out);
+    }
 
     &:hover {
       color: var(--color-brand-500);
       background: #fff;
     }
 
+    // pressed: gives under the finger like every button, a little more because it is small
+    &:active {
+      transform: scale(0.9);
+      transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-press);
+      transition-timing-function: var(--ease-out);
+    }
+
     &.is-saved {
       color: var(--color-brand-500);
 
       svg {
-        fill: currentColor;
+        fill-opacity: 1;
       }
     }
   }

@@ -52,6 +52,8 @@ import { LanguageService } from '../../i18n/language.service';
 import { NotificationService } from '../../core/notification.service';
 import { formatDate } from '../../core/dates';
 import { SiteBadge } from './site-badge/site-badge';
+import { SlideIndicator } from '../../core/slide-indicator.directive';
+import { CountUp } from '../../core/count-up.directive';
 
 type DashSection = 'overview' | 'profile' | 'photos' | 'messages';
 
@@ -60,7 +62,7 @@ const MAX_VENDOR_PHOTOS = 20;
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder, SlideIndicator, CountUp],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   host: { class: 'theme-brand' },

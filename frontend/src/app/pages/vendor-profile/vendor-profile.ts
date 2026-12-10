@@ -91,6 +91,8 @@ export class VendorProfile implements OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly budgetVendors = inject(BudgetVendorsService);
   protected readonly wishlist = inject(WishlistService);
+  /** True for the moment after a tap saved the vendor: the heart's pop (styles/_components.scss). */
+  protected readonly justSaved = signal(false);
   protected readonly planPhotos = inject(PlanPhotosService);
 
   /** Couples can mark venue, décor, flower, rental and cake photos for their banner (B7). */
@@ -527,7 +529,9 @@ export class VendorProfile implements OnDestroy {
       this.router.navigate(['/signup'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
+    const was = this.wishlist.isSaved(v.id);
     this.wishlist.toggle(v.id);
+    this.justSaved.set(!was && this.wishlist.isSaved(v.id)); // the heart pops when this tap saved it
   }
 
   /** Package "what's included": one item per line. */

@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, HostListener, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 
 /** One entry of a header dropdown. Items whose page isn't built yet point at the nearest
  * existing page (listed under "Temporary links" in design-system/BUILD-PLAN.md). */
@@ -199,6 +199,10 @@ export class App {
       const open = this.menuOpen();
       if (this.doc.body) this.doc.body.classList.toggle('menu-open', open);
     });
+
+    // iPhones show a button's pressed look (:active, the small "give" in styles/_components.scss)
+    // only on a page that listens for touches at all. This listener does nothing else.
+    afterNextRender(() => this.doc.addEventListener('touchstart', () => {}, { passive: true }));
   }
 
   /** Condense the header once the page is scrolled (browser-only; SSR renders the tall state). */

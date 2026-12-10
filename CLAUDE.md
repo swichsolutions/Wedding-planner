@@ -140,6 +140,27 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   search button (`.btn--square`). Every carousel has one "next" control in its far right corner
   (`components/carousel-arrow`, host class `.car-arrow`): the gold ring, which fills while the
   carousel waits to move on its own, with a thin arrow inside. No "previous" arrow.
+- **Small movements (2026-12-10, from a reel Beka sent; branch `feat/micro-motion`):** the design
+  stays as it is and only how things move changes. Timings are tokens (`--dur-press`,
+  `--dur-spring`, `--dur-slide`, `--ease-spring`, `--ease-press` in `_tokens.scss`); "reduce
+  motion" switches all of it off (`_base.scss`, and the count-up checks it itself). No library.
+  - Every `.btn` shrinks to 0.97 while pressed and springs back (`_components.scss`). App adds an
+    empty `touchstart` listener, without which iPhones don't show a pressed state at all.
+  - A switch or tab row has ONE highlight that slides to the chosen child, not a background that
+    jumps: put `appSlideIndicator` on the row (`core/slide-indicator.directive.ts`, it only
+    measures) and draw the shape with the `slide-indicator` mixin (`styles/_motion.scss`). On
+    the sign-up switch, the budget's two views, the guest list's filter and the dashboard's
+    tabs. The sign-up switch's halves are two pages: `indicatorKey` carries the highlight over.
+    Not on the admin's tabs or the budget's category chips yet.
+  - A sum that changes counts to its new value: `[appCountUp]="n" [countFormat]="fn"` on an
+    EMPTY element (`core/count-up.directive.ts`; the directive writes the text, the server's
+    HTML included). `[countFromZero]` only for figures that load after the page (dashboard,
+    organizer overview). Inside an `aria-live` region it holds the region busy while counting.
+  - A heart pops only on the tap that saved it (`.heart-pop` in `_components.scss`, set by
+    `justSaved` in the card and the profile), never for a heart that arrives saved.
+  Skipped on purpose (desktop-only or wrong for a calm site): buttons leaning to the mouse, a
+  light following the mouse, labels that appear on hover. Next groups, not built: undo in the
+  toast, steps sliding by direction, rows that move when their order changes.
 - **Warm charcoal `#302B2D`:** text, cards and dark surfaces (footer, scrims). Secondary
   text `#585454`, muted text `#6d6868`, small fills `#f0ece6`.
 - **Evergreen `#29483F`:** buttons ONLY (hover `#1D352E`), through `--color-action`.

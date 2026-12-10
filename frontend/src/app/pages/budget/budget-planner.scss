@@ -1,6 +1,7 @@
 // The budget on the brand theme (CLAUDE.md): ivory page, white panels, charcoal text and
 // meters, evergreen only on buttons, peach for small "due" callouts.
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -1531,6 +1532,12 @@
       color: var(--color-text);
       box-shadow: var(--shadow-xs);
     }
+  }
+
+  @include motion.slide-indicator('button.is-active') {
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
   }
 }
 

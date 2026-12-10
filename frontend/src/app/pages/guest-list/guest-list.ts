@@ -25,6 +25,7 @@ import { SeatAssignment, SeatingService, SeatingTable } from '../../core/seating
 import { ConfirmService } from '../../core/confirm.service';
 import { ToastService } from '../../core/toast.service';
 import { FeatureLanding } from '../../components/feature-landing/feature-landing';
+import { SlideIndicator } from '../../core/slide-indicator.directive';
 
 interface RelationshipOption {
   value: GuestRelationship;
@@ -64,7 +65,7 @@ function updatePayload(g: Guest): GuestPayload {
  */
 @Component({
   selector: 'app-guest-list',
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, FeatureLanding],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, FeatureLanding, SlideIndicator],
   templateUrl: './guest-list.html',
   styleUrl: './guest-list.scss',
   host: { class: 'theme-brand', '(document:keydown.escape)': 'closeSidebar()' },

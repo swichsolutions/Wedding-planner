@@ -191,6 +191,15 @@
   --dur-reveal: 700ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  // Small movements under the hand (2026-12-10): a button gives way fast and comes back a
+  // touch past its size; a switch's highlight slides to the choice; a saved heart pops.
+  --dur-press: 90ms;
+  --dur-spring: 360ms;
+  --dur-slide: 340ms;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  // a pressed button coming back: it only travels 3% of its size, so it needs a bigger share of
+  // overshoot than --ease-spring's tenth to be seen at all (about 1% past its size)
+  --ease-press: cubic-bezier(0.34, 2.2, 0.64, 1);
 
   // ---- z-index --------------------------------------------------------------
   --z-base: 0;

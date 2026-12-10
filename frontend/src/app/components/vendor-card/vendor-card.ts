@@ -96,6 +96,8 @@ export class VendorCard {
    * their own dashboard (a confusing teleport).
    */
   protected readonly showSave = computed(() => !this.auth.user() || this.auth.isCouple());
+  /** True for the moment after a tap saved the vendor: the heart's pop (styles/_components.scss). */
+  protected readonly justSaved = signal(false);
 
   protected toggleSave(event: Event): void {
     event.preventDefault();
@@ -111,7 +113,10 @@ export class VendorCard {
       return;
     }
 
+    const was = this.wishlist.isSaved(this.vendor().id);
     this.wishlist.toggle(this.vendor().id);
+    // the heart pops when this tap saved it (not when it un-saved, or was ignored mid-request)
+    this.justSaved.set(!was && this.wishlist.isSaved(this.vendor().id));
   }
 
   protected formatPrice(amount: number): string {

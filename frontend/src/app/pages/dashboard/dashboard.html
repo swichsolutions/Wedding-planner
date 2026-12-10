@@ -55,7 +55,7 @@
         </span>
 
         <!-- Roving tabindex + arrow keys (WAI-ARIA tabs, vertical) — see onTabKeydown. -->
-        <nav class="dash-nav" role="tablist" aria-orientation="vertical"
+        <nav class="dash-nav" appSlideIndicator role="tablist" aria-orientation="vertical"
           [attr.aria-label]="'dash.title' | translate" (keydown)="onTabKeydown($event)">
           @if (!adminMode) {
           <button role="tab" type="button" id="tab-overview" aria-controls="dash-panel"
@@ -128,19 +128,19 @@
               } @else {
               <ul class="stat-row" role="list">
                 <li class="stat">
-                  <span class="stat__num num">{{ stats()?.totalViews ?? 0 }}</span>
+                  <span class="stat__num num" [appCountUp]="stats()?.totalViews ?? 0" [countFromZero]="true"></span>
                   <span class="stat__label">{{ 'dash.views' | translate }}</span>
                 </li>
                 <li class="stat">
-                  <span class="stat__num num">{{ stats()?.totalContacts ?? 0 }}</span>
+                  <span class="stat__num num" [appCountUp]="stats()?.totalContacts ?? 0" [countFromZero]="true"></span>
                   <span class="stat__label">{{ 'dash.contacts' | translate }}</span>
                 </li>
                 <li class="stat">
-                  <span class="stat__num num">{{ stats()?.totalMessages ?? 0 }}</span>
+                  <span class="stat__num num" [appCountUp]="stats()?.totalMessages ?? 0" [countFromZero]="true"></span>
                   <span class="stat__label">{{ 'dash.messages' | translate }}</span>
                 </li>
                 <li class="stat" [class.is-alert]="(stats()?.unreadMessages ?? 0) > 0">
-                  <span class="stat__num num">{{ stats()?.unreadMessages ?? 0 }}</span>
+                  <span class="stat__num num" [appCountUp]="stats()?.unreadMessages ?? 0" [countFromZero]="true"></span>
                   <span class="stat__label">{{ 'dash.unread' | translate }}</span>
                 </li>
               </ul>

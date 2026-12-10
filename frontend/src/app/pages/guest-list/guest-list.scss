@@ -1,6 +1,7 @@
 // The guest list on the brand theme (CLAUDE.md): ivory page, white panels and rows, charcoal
 // text, evergreen only on buttons, peach for the small dietary callouts.
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -1001,6 +1002,12 @@
       color: var(--ink);
       box-shadow: 0 1px 2px rgba(34, 30, 32, 0.08);
     }
+  }
+
+  @include motion.slide-indicator("button[aria-pressed='true']") {
+    border-radius: var(--radius-pill);
+    background: var(--paper-white, #fff);
+    box-shadow: 0 1px 2px rgba(34, 30, 32, 0.08);
   }
 }
 

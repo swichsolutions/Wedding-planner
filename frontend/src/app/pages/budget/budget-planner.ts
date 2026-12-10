@@ -48,6 +48,8 @@ import { WishlistService } from '../../core/wishlist.service';
 import { FeatureLanding } from '../../components/feature-landing/feature-landing';
 import { LanguageService } from '../../i18n/language.service';
 import { formatGel } from '../../core/money';
+import { SlideIndicator } from '../../core/slide-indicator.directive';
+import { CountUp } from '../../core/count-up.directive';
 
 type DrawerKind = 'vendor' | 'details' | 'payments';
 type DetailsTrigger = 'bell' | 'note';
@@ -74,7 +76,9 @@ const DRAG_HINT_KEY = 'weddingplanner.budget.dragHintSeen';
     CdkDrag,
     CdkDragHandle,
     CdkDragPreview,
-  FeatureLanding,
+    FeatureLanding,
+    SlideIndicator,
+    CountUp,
   ],
   templateUrl: './budget-planner.html',
   styleUrl: './budget-planner.scss',
@@ -1113,6 +1117,10 @@ export class BudgetPlanner {
   protected format(n: number | null): string {
     return formatGel(n, this.lang.current());
   }
+
+  /** `format` for the sums that count to their new value (core/count-up.directive.ts). */
+  protected readonly money = (n: number): string => this.format(n);
+  protected readonly percent = (n: number): string => `${n}%`;
 
   /** Width (0–100) of a summary meter bar relative to the total budget. */
   protected meterPct(value: number): number {

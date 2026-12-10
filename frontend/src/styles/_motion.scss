@@ -1,0 +1,47 @@
+// Shared movement (2026-12-10). Usage:  @use 'motion';  .x { @include motion.slide-indicator(...) { ... } }
+// The timings are tokens (styles/_tokens.scss, "Motion"); "reduce motion" switches every
+// transition and animation off in styles/_base.scss, so nothing here needs its own rule.
+
+/// The highlight that slides to the chosen half of a switch or the chosen tab of a row.
+/// `core/slide-indicator.directive.ts` (appSlideIndicator, on the same element) measures the
+/// chosen child and sets --ind-x / --ind-y / --ind-w / --ind-h; this draws one shape there and
+/// moves it. Until the directive has measured (the server's HTML, the first paint) the chosen
+/// child keeps its own background, so nothing jumps when the page wakes up.
+///
+/// $active: the selector of the chosen child, seen from the row (e.g. "button.is-active").
+/// @content: what the highlight looks like (background, radius, shadow): the same as the
+///           chosen child's own look, which is switched off while the highlight is drawn.
+@mixin slide-indicator($active) {
+  position: relative;
+  isolation: isolate; // the highlight sits under the row's own children and nothing else
+
+  &.has-ind {
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      width: var(--ind-w, 0);
+      height: var(--ind-h, 0);
+      transform: translate(var(--ind-x, 0), var(--ind-y, 0));
+      pointer-events: none;
+      @content;
+    }
+
+    // not on the first placement: the highlight appears where it belongs, then moves from there
+    &.ind-anim::before {
+      transition: transform var(--dur-slide) var(--ease-out), width var(--dur-slide) var(--ease-out),
+        height var(--dur-slide) var(--ease-out);
+    }
+
+    > * {
+      position: relative; // above the highlight
+    }
+
+    #{$active} {
+      background: transparent;
+      box-shadow: none;
+    }
+  }
+}

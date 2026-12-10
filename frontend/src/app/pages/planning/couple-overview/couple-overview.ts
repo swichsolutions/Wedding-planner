@@ -17,6 +17,7 @@ import { ContentSections } from '../../../core/content-sections.service';
 import { ToastService } from '../../../core/toast.service';
 import { LanguageService } from '../../../i18n/language.service';
 import { formatGel } from '../../../core/money';
+import { CountUp } from '../../../core/count-up.directive';
 
 /** The standard banner visual (stage 1) until Taso's (BUILD-PLAN B7 "You provide"). */
 const DEFAULT_BANNER = '/media/hero-wide.webp';
@@ -35,7 +36,7 @@ const CHARCOAL = '#302B2D';
  */
 @Component({
   selector: 'app-couple-overview',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, CountUp],
   templateUrl: './couple-overview.html',
   styleUrl: './couple-overview.scss',
 })
@@ -273,4 +274,8 @@ export class CoupleOverview {
   protected money(n: number): string {
     return formatGel(n, this.lang.current());
   }
+
+  /** The same, for the figures that count up when the overview loads (core/count-up.directive.ts). */
+  protected readonly moneyText = (n: number): string => this.money(n);
+  protected readonly percent = (n: number): string => `${n}%`;
 }

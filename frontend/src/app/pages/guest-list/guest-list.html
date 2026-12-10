@@ -70,7 +70,7 @@
       </ul>
 
       <div class="guests__toolbar">
-        <div class="gfilter" role="group" [attr.aria-label]="'guestListPage.filterLabel' | translate">
+        <div class="gfilter" appSlideIndicator role="group" [attr.aria-label]="'guestListPage.filterLabel' | translate">
           <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="setFilter('all')">
             {{ 'guestListPage.filterAll' | translate }} <span class="num">{{ guests().length }}</span>
           </button>
