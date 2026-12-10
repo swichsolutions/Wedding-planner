@@ -1,7 +1,6 @@
 // /vendors — the catalog. Brand theme (theme-brand host): ivory page, charcoal text and
 // controls, evergreen only on the search button, peach nowhere (no callouts here).
 @use 'breakpoints' as bp;
-@use 'touch';
 
 :host {
   display: block;
@@ -124,8 +123,7 @@
   padding-top: var(--space-4);
 }
 
-.cat__sub,
-.cat__toggle {
+.cat__sub {
   flex: none;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--paper-line-strong);
@@ -153,72 +151,84 @@
 
 // ---------------------------------------------------------------- filters
 
-// Phones (2026-12-10): one row, the filters' button and the order of the list. The box opens
-// under it. Both are shaped like the category chips above, a step larger; the number of
-// filters in use is a small peach fill.
-.cat__tools {
+// One row of chips (2026-12-10), each opening its own list (components/filter-chip); before,
+// a box of the browser's grey dropdowns. A chip in use has the dark edge and heavier words;
+// nothing here is filled, so the row never competes with the chosen category above it.
+// Phones: the filters' button and the order of the list share the first row, and the chips
+// come out under it when the button is pressed.
+.cat__bar {
+  // every chip, toggle and plain button of the row keeps one height and one size of text
+  --fchip-h: 40px;
+  --fchip-fs: var(--fs-small);
+
   display: flex;
-  // one row down to 360px even at its fullest (filters counted, an order named); on a 320px
-  // phone that fullest state takes a second row instead of running off the screen
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-2);
   margin-top: var(--space-4);
 
+  @media (max-width: 767.98px), (pointer: coarse) {
+    --fchip-h: 44px;
+    --fchip-fs: var(--fs-ui); // 16px: one row down to 360px even at its fullest
+  }
+
   @include bp.respond-to(md) {
-    display: none;
+    margin-top: var(--space-5);
   }
 }
 
-.cat__sort-m {
-  position: relative;
+.cat__filters {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+// The chips „მეტი ფილტრი" opens stand in the same row, before those words.
+.cat__extra {
+  display: contents;
+}
+
+.cat__sort {
+  @include bp.respond-to(md) {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  // under the first row, and only once asked for
+  .cat__filters {
+    order: 1;
+    flex-basis: 100%;
+
+    &:not(.is-open) {
+      display: none;
+    }
+  }
+
+  // the count sits closer to the row: the first card starts higher
+  .cat__count {
+    margin-top: var(--space-5);
+  }
+}
+
+.cat__filters-btn,
+.cat__toggle {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--paper-line-strong);
-  border-radius: var(--radius-pill);
-  background: #fff;
-  font-weight: var(--fw-medium);
-  color: var(--ink);
-
-  &.is-used {
-    border-color: var(--ink);
-  }
-
-  // the select itself is not seen: the chip shows where the keyboard is
-  &:focus-within {
-    box-shadow: var(--ring);
-  }
-
-  // the real control, lying over the whole chip: a tap opens the phone's own list
-  select {
-    position: absolute;
-    inset: -1px; // over the chip's edge too: 44px for a finger, not 42
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    border: 0;
-    appearance: none;
-    opacity: 0;
-    font: inherit; // 16px: a smaller one makes an iPhone zoom in
-    cursor: pointer;
-  }
-}
-
-.cat__filters-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  min-height: var(--fchip-h);
   border: 1px solid var(--paper-line-strong);
   border-radius: var(--radius-pill);
   background: #fff;
   font: inherit;
-  font-weight: var(--fw-medium);
+  font-size: var(--fchip-fs);
+  line-height: 1.2;
   color: var(--ink);
+  white-space: nowrap;
   cursor: pointer;
   transition: transform var(--dur-spring) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
 
@@ -228,9 +238,27 @@
     transition-timing-function: var(--ease-out);
   }
 
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ink);
+    }
+  }
+}
+
+.cat__filters-btn {
+  padding: 0 var(--space-3);
+
+  &.is-used {
+    font-weight: var(--fw-medium);
+  }
+
   &.is-used,
   &[aria-expanded='true'] {
     border-color: var(--ink);
+  }
+
+  @include bp.respond-to(md) {
+    display: none;
   }
 }
 
@@ -247,85 +275,21 @@
   line-height: 1;
 }
 
-@media (max-width: 767.98px) {
-  .cat__filters:not(.is-open) {
-    display: none;
-  }
-
-  .cat__filters.is-open {
-    margin-top: var(--space-3);
-  }
-
-  // the order of the list is in the row above the box (the heavier selector beats
-  // .cat__field's own display, which is written further down)
-  .cat__filters .cat__field--sort {
-    display: none;
-  }
-
-  // the count sits closer to the button: the first card starts higher
-  .cat__count {
-    margin-top: var(--space-5);
-  }
-}
-
-.cat__filters {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding: var(--space-4);
-  border: 1px solid var(--paper-line);
-  border-radius: var(--radius-lg);
-  background: #fff;
-}
-
-.cat__row,
-.cat__more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-4);
-}
-
-.cat__field {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1 1 10rem;
-  min-width: 0;
-  max-width: 16rem;
-
-  label {
-    font-size: var(--fs-caption);
-    line-height: 1.4;
-    color: var(--ink-700);
-  }
-
-  select {
-    width: 100%; // long option labels (regions) otherwise widen it past its column
-    height: 44px;
-    padding: 0 var(--space-3);
-    border: 1px solid var(--paper-line-strong);
-    border-radius: var(--radius-md);
-    background: #fff;
-    color: var(--ink);
-    font: inherit;
-  }
-
-  &--sort {
-    @include bp.respond-to(lg) {
-      margin-left: auto;
-    }
-  }
-}
-
 .cat__toggle {
-  align-self: flex-end;
-  min-height: 44px;
+  padding: 0 var(--space-4);
+
+  &.is-on {
+    padding-left: var(--space-3);
+    border-color: var(--ink);
+    font-weight: var(--fw-medium);
+  }
 }
 
-.cat__more-btn,
-.cat__clear {
-  justify-self: start;
-  padding: var(--space-1) 0;
+// „მეტი ფილტრი" and „ფილტრების გასუფთავება": plain words in the row, as high as the chips.
+.cat__quiet {
+  flex: none;
+  min-height: var(--fchip-h);
+  padding: 0 var(--space-2);
   border: 0;
   background: none;
   font: inherit;
@@ -333,17 +297,8 @@
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
+  white-space: nowrap;
   cursor: pointer;
-}
-
-// Two 30px lines of text, one above the other with 12px between. Each answers a finger on
-// 44px or more, and their areas never meet: 3px + 4px of that gap.
-.cat__more-btn {
-  @include touch.hit-area(11px, 8px, 3px);
-}
-
-.cat__clear {
-  @include touch.hit-area(4px, 8px, 11px);
 }
 
 // ---------------------------------------------------------------- results

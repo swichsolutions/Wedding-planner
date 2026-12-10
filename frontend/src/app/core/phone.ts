@@ -35,6 +35,17 @@ export function phoneText(raw: string | null | undefined): string {
   return `0${n.slice(0, 3)} ${n.slice(3, 5)} ${n.slice(5, 7)} ${n.slice(7)}`;
 }
 
+/**
+ * The number with its last four digits hidden: "599 12 ** **". Computers show this until
+ * „ნომრის ნახვა" is pressed (the profile's call button). Null for a number that is not
+ * reshaped above: that one is always shown whole, since nobody can say where its end is.
+ */
+export function phoneMasked(raw: string | null | undefined): string | null {
+  if (!raw || !national(raw)) return null;
+  // every shape above ends in two pairs: "34 56"
+  return phoneText(raw).slice(0, -5) + '** **';
+}
+
 /** The link that dials it: "tel:+995599123456". An unknown shape keeps its digits and a leading +. */
 export function phoneHref(raw: string | null | undefined): string {
   if (!raw) return '';

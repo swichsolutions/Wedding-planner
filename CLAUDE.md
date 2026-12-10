@@ -207,20 +207,44 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     sticky, so it rests above the footer at the page's end; it steps aside while the block's
     own pair is in view). Toasts come up above the bar (`_components.scss`, which repeats the
     bar's 73px).
-  - The whole number is shown. Hiding its last digits behind „ნომრის ნახვა" was discussed the
-    same day and is NOT built: ask before adding it.
-- **Catalog on phones (2026-12-10):** under 768px the filter box waits behind one „ფილტრები"
-  button that counts the filters in use (the box was 425px tall and pushed the first card a
-  whole screen down). The order of the list is a chip beside it („დალაგება", or the short name
-  of the order chosen; the real `<select>` lies over the chip, unseen). Both rows of categories
-  carry `appChosenInView` (`core/chosen-in-view.directive.ts`): a row that scrolls sideways
-  brings its chosen child into view, without moving the page. Tablets and desktops keep the
-  open box with the order inside it.
+  - Computers hide the number's last four digits behind „ნომრის ნახვა" („599 12 ** **",
+    `phoneMasked`; Beka, the same day, after myauto.ge). The first click shows the number, dials
+    nothing and is the contact we count: a number read off a screen and dialled from a phone
+    left no trace, and that count is what featured placement will be sold with. Phones show the
+    whole number: there a tap already calls and is already counted. "Computer" is a device with
+    a mouse (`(hover: hover) and (pointer: fine)`, written in `vendor-profile.scss` and in
+    `callClick`: change them together), and CSS makes the choice, since the server cannot know
+    the device. This is for counting, not protection: the whole number stays in the page's code
+    and in the call button's spoken name. A number `phone.ts` does not reshape is never hidden.
+  - A label on a photo („რეალური ქორწილი", which a business ticks per photo in its dashboard,
+    and the photo counter) is a small dark rectangle, never a pill or green: it can't be clicked.
+- **Catalog filters (2026-12-10):** the filters are one row of chips, not a box of the browser's
+  grey dropdowns. Each is `components/filter-chip` (`app-filter-chip`): it says the filter's
+  name until something is chosen, then the value (with the name before it where the value says
+  nothing alone, `[prefixed]`), and opens a list. A chip in use has the dark edge and heavier
+  words; nothing in the row is filled, so it never competes with the chosen category above.
+  - With a mouse the list is ours (arrows, Enter, Escape, Home/End; the keyboard stays on the
+    chip; the page moves up when the window has no room under it). Under a finger
+    (`pointer: coarse`) the chip is covered by a real `<select>` nobody sees, so the phone opens
+    its own list. CSS picks one of the two; use the chip for any new filter instead of a bare
+    `<select>`.
+  - On/off features are chips without a list, ticked while on (`.cat__toggle`). „მეტი ფილტრი"
+    and „ფილტრების გასუფთავება" are plain words in the same row, as tall as the chips
+    (`.cat__quiet`). The order of the list is the same chip with arrows drawn in it, at the
+    row's right end.
+  - Under 768px the chips wait behind one „ფილტრები" button that counts the filters in use
+    (stacked, they pushed the first card a whole screen down); the order chip stays beside the
+    button and says a short word once an order is chosen (`vendors.sortShort`), so the two share
+    a row down to 320px.
+  - Both rows of categories carry `appChosenInView` (`core/chosen-in-view.directive.ts`): a row
+    that scrolls sideways brings its chosen child into view, without moving the page.
+  - A control drawn under an invisible one (the chip's drawing under its button) must not sit
+    above it when it shrinks on a press: give the control its own `z-index`, or the press ends
+    on the drawing and never becomes a click.
 - **Tap targets (2026-12-10):** whatever a finger taps answers on 44px. A link that is one line
   of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
   (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and
-  share that gap when two such links are stacked (the catalog's „მეტი ფილტრი" and „ფილტრების
-  გასუფთავება"). On phones the sign-up boxes are 44px rows and the language buttons 44px. The
+  share that gap when two such links are stacked (the mixin's third value). On phones the sign-up boxes are 44px rows and the language buttons 44px. The
   card's heart is drawn 40px and answers on 44. Left as they are: the home page's carousel dots
   (24×28, set in the scans of 2026-11-12/20), the category chips (38px) and a few one-line
   links of 32–36px. When

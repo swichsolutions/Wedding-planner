@@ -4,13 +4,23 @@
        in the info block, and on phones in the bar at the bottom of the screen. -->
   <ng-template #reach>
     @if (v.phone) {
-      <a class="btn btn--outline-ink reach__call" [href]="phoneHref(v.phone)" (click)="trackContact()"
+      <!-- Computers (2026-12-10): the last four digits wait behind „ნომრის ნახვა", as on
+           myauto.ge. A number read off a screen and dialled from a phone left no trace; the
+           click that shows it is a contact we can count. Phones show it whole: there a tap
+           already calls and is already counted. CSS decides which is seen (the server cannot
+           know the device), and the name read out is always the whole number. -->
+      <a class="btn btn--outline-ink reach__call" [class.is-masked]="!numberShown() && !!phoneMasked(v.phone)"
+        [href]="phoneHref(v.phone)" (click)="callClick($event, v.phone)"
         [attr.aria-label]="('profile.call' | translate) + ': ' + phoneText(v.phone)">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
         </svg>
-        <span class="num reach__num">{{ phoneText(v.phone) }}</span>
+        <span class="num reach__num reach__whole">{{ phoneText(v.phone) }}</span>
+        @if (!numberShown() && phoneMasked(v.phone); as masked) {
+          <span class="num reach__num reach__masked">{{ masked }}</span>
+          <span class="reach__show">{{ 'profile.showNumber' | translate }}</span>
+        }
       </a>
     }
     @if (v.acceptsMessages) {

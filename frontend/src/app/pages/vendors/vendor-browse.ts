@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DOCUMENT, DestroyRef, RESPONSE_INIT, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -6,6 +7,7 @@ import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { seoTitle } from '../../core/page-title';
+import { ChipOption, FilterChip } from '../../components/filter-chip/filter-chip';
 import { VendorCard } from '../../components/vendor-card/vendor-card';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor, VendorFilter } from '../../core/vendor.models';
@@ -74,7 +76,7 @@ const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter
  */
 @Component({
   selector: 'app-vendor-browse',
-  imports: [TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView],
+  imports: [NgTemplateOutlet, TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView, FilterChip],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-browse.html',
   styleUrl: './vendor-browse.scss',
@@ -93,10 +95,6 @@ export class VendorBrowse {
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly groups = GROUPS;
-  protected readonly regions = REGIONS;
-  protected readonly guestBuckets = GUEST_BUCKETS;
-  protected readonly settings = SETTINGS;
-  protected readonly venueTypes = VENUE_TYPES;
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   /** The address's own segment: a group's or a category's. None on /vendors. */
@@ -152,13 +150,8 @@ export class VendorBrowse {
   protected readonly hasMore = computed(() => this.group() === 'venues' || this.moreFeatures().length > 0);
   protected readonly moreOpen = signal(false);
 
-  /** Phones: the filter box is open (it waits behind one button there; always open from tablets up). */
+  /** Phones: the filter chips are out (they wait behind one button there; always out from tablets up). */
   protected readonly filtersOpen = signal(false);
-  /** The word on the phones' order chip: „დალაგება", or the short name of the order chosen. */
-  protected readonly sortChipKey = computed(() => {
-    const sort = this.filter().sort;
-    return sort === 'price_asc' || sort === 'price_desc' ? 'vendors.sortShort.' + sort : 'vendors.sort';
-  });
   /** How many of the box's filters are in use: the number on that button. */
   protected readonly filterCount = computed(() => {
     const f = this.filter();
@@ -168,6 +161,28 @@ export class VendorBrowse {
 
   protected readonly priceUnit = computed(() => defaultUnit(this.group() ?? undefined));
   protected readonly priceBuckets = computed(() => PRICE_BUCKETS[this.priceUnit()] ?? PRICE_BUCKETS['event']);
+
+  // The lists the filter chips open, in the page's language.
+  protected readonly regionOptions = computed(() => this.named(REGIONS, 'catalog.regions.'));
+  protected readonly guestOptions = computed(() => this.named(GUEST_BUCKETS, 'catalog.guests.'));
+  /** "Both" is no choice of its own: a venue with both answers either. */
+  protected readonly settingOptions = computed(() => this.named(SETTINGS.filter((s) => s !== 'both'), 'catalog.settings.'));
+  protected readonly venueTypeOptions = computed(() => this.named(VENUE_TYPES, 'catalog.venueTypes.'));
+  protected readonly styleOptions = computed(() => this.named(this.styles(), 'catalog.styles.'));
+  protected readonly priceOptions = computed<ChipOption[]>(() => {
+    const lang = this.lang.current();
+    const per = this.t.instant('catalog.per.' + this.priceUnit());
+    return this.priceBuckets().map((p) => ({ value: String(p), label: `≤ ${formatGel(p, lang)} ${per}`.trim() }));
+  });
+  /** An order's short name is what its chip says: the row's own text is too long for a phone. */
+  protected readonly sortOptions = computed<ChipOption[]>(() => {
+    void this.lang.current();
+    return ['price_asc', 'price_desc'].map((sort) => ({
+      value: sort,
+      label: this.t.instant('catalog.sort.' + sort),
+      short: this.t.instant('vendors.sortShort.' + sort),
+    }));
+  });
 
   protected readonly hasFilters = computed(() => {
     const f = this.filter();
@@ -350,8 +365,8 @@ export class VendorBrowse {
   protected readonly categoryPath = categoryPath;
   protected readonly filterParams = computed<Params>(() => ({ ...this.currentParams(), group: null, category: null }));
 
-  protected setParam(key: string, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  /** A filter chip's choice; '' takes the filter off. */
+  protected setFilter(key: string, value: string): void {
     this.navigate({ [key]: value || null });
   }
 
@@ -388,8 +403,10 @@ export class VendorBrowse {
     this.router.navigate([groupPath(this.group())]);
   }
 
-  protected formatPrice(amount: number): string {
-    return formatGel(amount, this.lang.current());
+  /** A chip's rows from a list of keys: each row's text is its translation. */
+  private named(keys: readonly string[], prefix: string): ChipOption[] {
+    void this.lang.current();
+    return keys.map((key) => ({ value: key, label: this.t.instant(prefix + key) }));
   }
 
   private currentParams(): Params {

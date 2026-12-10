@@ -44,7 +44,7 @@ import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.s
 import { blurredImage, sizedImage } from '../../core/images';
 import { ScrollSettled } from '../../core/scroll-settled.directive';
 import { formatGel } from '../../core/money';
-import { phoneHref, phoneText } from '../../core/phone';
+import { phoneHref, phoneMasked, phoneText } from '../../core/phone';
 import { nameInitial } from '../../core/name-initial';
 import { formatDate } from '../../core/dates';
 import { videosOf } from '../../core/video-links';
@@ -131,6 +131,9 @@ export class VendorProfile implements OnDestroy {
   /** The number on the call button, in groups, and the link that dials it. */
   protected readonly phoneText = phoneText;
   protected readonly phoneHref = phoneHref;
+  protected readonly phoneMasked = phoneMasked;
+  /** Computers: „ნომრის ნახვა" was pressed on this profile, the number is whole. */
+  protected readonly numberShown = signal(false);
 
   /** Phones: the page's own contact buttons are on screen, so the bar at the bottom steps aside. */
   protected readonly contactInView = signal(false);
@@ -234,6 +237,7 @@ export class VendorProfile implements OnDestroy {
         // Engagement stats: one view per loaded profile, browser only — the SSR
         // pass and crawlers must not count.
         this.contactTracked = false;
+        this.numberShown.set(false);
         if (v && this.isBrowser) this.vendorService.trackView(v.id);
       });
 
@@ -384,6 +388,22 @@ export class VendorProfile implements OnDestroy {
           this.toast.error('budgetPage.saveError');
         },
       });
+  }
+
+  /**
+   * The call button. Where the number's end is hidden (computers, see the template and
+   * `.reach__call.is-masked`), the first click only shows it and dials nothing; either way it
+   * is the contact we count. The media query here is the one in vendor-profile.scss: change
+   * them together.
+   */
+  protected callClick(event: Event, phone: string): void {
+    const hidden = !this.numberShown() && !!phoneMasked(phone) && this.isBrowser &&
+      typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (hidden) {
+      event.preventDefault();
+      this.numberShown.set(true);
+    }
+    this.trackContact();
   }
 
   /** Called from every contact affordance (call/WhatsApp/social/map/message). */

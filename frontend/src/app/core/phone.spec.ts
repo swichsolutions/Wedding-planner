@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { phoneHref, phoneText } from './phone';
+import { phoneHref, phoneMasked, phoneText } from './phone';
 
 describe('a phone number on the call button', () => {
   it('shows a Georgian mobile in groups, however it was typed', () => {
@@ -45,5 +45,20 @@ describe('a phone number on the call button', () => {
     expect(phoneText('')).toBe('');
     expect(phoneText(null)).toBe('');
     expect(phoneHref(undefined)).toBe('');
+    expect(phoneMasked('')).toBeNull();
+    expect(phoneMasked(null)).toBeNull();
+  });
+
+  it('hides the last four digits of a number it knows, in the same groups', () => {
+    expect(phoneMasked('+995599123456')).toBe('599 12 ** **');
+    expect(phoneMasked('599-12-34-56')).toBe('599 12 ** **');
+    expect(phoneMasked('0322123456')).toBe('032 2 12 ** **');
+    expect(phoneMasked('0422 27 12 34')).toBe('0422 27 ** **');
+  });
+
+  it('hides nothing of a number it does not reshape: that one is shown whole', () => {
+    expect(phoneMasked('+49 30 123456')).toBeNull();
+    expect(phoneMasked('599 12 34 56 / 577 65 43 21')).toBeNull();
+    expect(phoneMasked('123456789')).toBeNull();
   });
 });
