@@ -1,6 +1,7 @@
 // /vendors — the catalog. Brand theme (theme-brand host): ivory page, charcoal text and
 // controls, evergreen only on the search button, peach nowhere (no callouts here).
 @use 'breakpoints' as bp;
+@use 'touch';
 
 :host {
   display: block;
@@ -152,6 +153,121 @@
 
 // ---------------------------------------------------------------- filters
 
+// Phones (2026-12-10): one row, the filters' button and the order of the list. The box opens
+// under it. Both are shaped like the category chips above, a step larger; the number of
+// filters in use is a small peach fill.
+.cat__tools {
+  display: flex;
+  // one row down to 360px even at its fullest (filters counted, an order named); on a 320px
+  // phone that fullest state takes a second row instead of running off the screen
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+
+  @include bp.respond-to(md) {
+    display: none;
+  }
+}
+
+.cat__sort-m {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--paper-line-strong);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+
+  &.is-used {
+    border-color: var(--ink);
+  }
+
+  // the select itself is not seen: the chip shows where the keyboard is
+  &:focus-within {
+    box-shadow: var(--ring);
+  }
+
+  // the real control, lying over the whole chip: a tap opens the phone's own list
+  select {
+    position: absolute;
+    inset: -1px; // over the chip's edge too: 44px for a finger, not 42
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    border: 0;
+    appearance: none;
+    opacity: 0;
+    font: inherit; // 16px: a smaller one makes an iPhone zoom in
+    cursor: pointer;
+  }
+}
+
+.cat__filters-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--paper-line-strong);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font: inherit;
+  font-weight: var(--fw-medium);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform var(--dur-spring) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-press), var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &.is-used,
+  &[aria-expanded='true'] {
+    border-color: var(--ink);
+  }
+}
+
+.cat__filters-n {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--peach);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+}
+
+@media (max-width: 767.98px) {
+  .cat__filters:not(.is-open) {
+    display: none;
+  }
+
+  .cat__filters.is-open {
+    margin-top: var(--space-3);
+  }
+
+  // the order of the list is in the row above the box (the heavier selector beats
+  // .cat__field's own display, which is written further down)
+  .cat__filters .cat__field--sort {
+    display: none;
+  }
+
+  // the count sits closer to the button: the first card starts higher
+  .cat__count {
+    margin-top: var(--space-5);
+  }
+}
+
 .cat__filters {
   display: grid;
   gap: var(--space-3);
@@ -218,6 +334,16 @@
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
+}
+
+// Two 30px lines of text, one above the other with 12px between. Each answers a finger on
+// 44px or more, and their areas never meet: 3px + 4px of that gap.
+.cat__more-btn {
+  @include touch.hit-area(11px, 8px, 3px);
+}
+
+.cat__clear {
+  @include touch.hit-area(4px, 8px, 11px);
 }
 
 // ---------------------------------------------------------------- results

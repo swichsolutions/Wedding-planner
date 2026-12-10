@@ -158,6 +158,12 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     organizer overview). Inside an `aria-live` region it holds the region busy while counting.
   - A heart pops only on the tap that saved it (`.heart-pop` in `_components.scss`, set by
     `justSaved` in the card and the profile), never for a heart that arrives saved.
+  - A refused form is felt (2026-12-10, second reel): `focusFirstInvalid` (`core/forms.ts`, every
+    form's failed submit) shakes each wrong field once; a tick box shakes by its row. An error
+    line (`.auth__error`, `.cform__error`) shakes as it appears. After a wrong password the
+    cursor returns to the password with its text selected. The same movement lives twice (the
+    `refuse` keyframes in `_components.scss` and `REFUSE` in `forms.ts`): change them together.
+  - Rows used often move in under 300 ms: `--dur-slide` is 260 ms (340 at first).
   Skipped on purpose (desktop-only or wrong for a calm site): buttons leaning to the mouse, a
   light following the mouse, labels that appear on hover. Next groups, not built: undo in the
   toast, steps sliding by direction, rows that move when their order changes.
@@ -189,6 +195,37 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     github.com/bBoxType/FiraGO). A character outside that set falls back to Noto.
   - Tried and not taken: ALK Rounded, Noto Serif Georgian, Geo Bauhaus for all text.
   The GF Aisi `@font-face` rules stay in `_base.scss` for the invitation designs only.
+- **Reaching a business (Beka, 2026-12-10):** on a profile the call button and the message
+  button are always side by side, as on myauto.ge / mymarket.ge, which everyone here knows.
+  - The call button carries the number itself, not the word „დარეკვა" (`core/phone.ts`:
+    `phoneText` shows a Georgian number in groups however it was typed, `phoneHref` dials the
+    full +995 one; a shape it does not know is shown as typed). The message button is an icon
+    and „მიწერე" (his word for this button, over „მისწერე"). There is no separate phone line
+    any more. Writing is the evergreen one: it is the lead that goes through the site.
+  - The pair is one template (`#reach` in `vendor-profile.html`), drawn twice: at the top of
+    the info block, and under 1024px in a bar that sticks to the bottom of the screen (`.cbar`:
+    sticky, so it rests above the footer at the page's end; it steps aside while the block's
+    own pair is in view). Toasts come up above the bar (`_components.scss`, which repeats the
+    bar's 73px).
+  - The whole number is shown. Hiding its last digits behind „ნომრის ნახვა" was discussed the
+    same day and is NOT built: ask before adding it.
+- **Catalog on phones (2026-12-10):** under 768px the filter box waits behind one „ფილტრები"
+  button that counts the filters in use (the box was 425px tall and pushed the first card a
+  whole screen down). The order of the list is a chip beside it („დალაგება", or the short name
+  of the order chosen; the real `<select>` lies over the chip, unseen). Both rows of categories
+  carry `appChosenInView` (`core/chosen-in-view.directive.ts`): a row that scrolls sideways
+  brings its chosen child into view, without moving the page. Tablets and desktops keep the
+  open box with the order inside it.
+- **Tap targets (2026-12-10):** whatever a finger taps answers on 44px. A link that is one line
+  of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
+  (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and
+  share that gap when two such links are stacked (the catalog's „მეტი ფილტრი" and „ფილტრების
+  გასუფთავება"). On phones the sign-up boxes are 44px rows and the language buttons 44px. The
+  card's heart is drawn 40px and answers on 44. Left as they are: the home page's carousel dots
+  (24×28, set in the scans of 2026-11-12/20), the category chips (38px) and a few one-line
+  links of 32–36px. When
+  measuring in a browser, scroll with `behavior: 'instant'` first: the page scrolls smoothly, and
+  a measure taken mid-scroll is cut at the screen's edge.
 - **Width:** pages fill wide screens (decided 2026-10-29). Use `.container` (up to
   `--container-max`, 1920px, with `--gutter` at the sides); don't cap a whole page at a narrow
   max-width. Only running text keeps a readable line length (~46rem); on wide screens put

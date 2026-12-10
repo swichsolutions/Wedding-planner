@@ -195,7 +195,7 @@
   // touch past its size; a switch's highlight slides to the choice; a saved heart pops.
   --dur-press: 90ms;
   --dur-spring: 360ms;
-  --dur-slide: 340ms;
+  --dur-slide: 260ms; // under 300ms: these rows are used often (340 at first, 2026-12-10)
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   // a pressed button coming back: it only travels 3% of its size, so it needs a bigger share of
   // overshoot than --ease-spring's tenth to be seen at all (about 1% past its size)

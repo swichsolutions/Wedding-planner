@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'touch';
 
 // Brand theme (theme-brand host): ivory page; the semantic tokens below are re-pointed by it.
 :host {
@@ -17,6 +18,7 @@
   margin-bottom: var(--space-6);
   font-weight: var(--fw-semibold);
   color: var(--color-text-secondary);
+  @include touch.hit-area(8px); // a 28px line: 44px for a finger
 
   &::before {
     content: '←';
@@ -386,8 +388,42 @@
   border-top: 1px solid var(--color-border);
 }
 
-.info__cta {
-  width: 100%;
+// The call button (the number itself) and the message button, side by side (Beka, 2026-12-10:
+// as on the classifieds sites everyone here knows). Also the content of the phones' bar below.
+.reach {
+  display: flex;
+  gap: var(--space-2);
+
+  .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: var(--space-4);
+    white-space: nowrap;
+
+    svg {
+      flex: none;
+    }
+  }
+
+  // the number needs the room: it must never be cut (written after .btn above, and as
+  // heavy a selector, so it wins)
+  .reach__call {
+    flex-grow: 1.5;
+  }
+
+  &__num {
+    font-weight: var(--fw-semibold);
+    letter-spacing: 0.01em;
+    // a number typed some unknown way (two numbers, another country) can be long
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // one of the two alone takes the row
+  .btn:only-child {
+    flex-grow: 1;
+  }
 }
 
 .info__add-budget {
@@ -405,25 +441,6 @@
 
   &:disabled {
     opacity: 1; // the checkmark + green IS the disabled state — don't also fade it
-  }
-}
-
-.contact-phone {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  color: var(--color-text);
-  font-weight: var(--fw-medium);
-
-  svg {
-    color: var(--color-text-secondary);
-  }
-  &:hover {
-    color: var(--color-action);
-  }
-  &:hover svg {
-    color: var(--color-action);
   }
 }
 
@@ -823,6 +840,40 @@
   margin: var(--space-3) 0 0;
   color: var(--color-text-secondary);
   white-space: pre-line; // preserve the reviewer's paragraph breaks
+}
+
+// ---- phones: the contact bar (2026-12-10) ----
+// The same pair (.reach) under the thumb. Sticky, not fixed: it holds the bottom of the screen
+// only while the profile is on it, and at the end of the page it rests under the reviews
+// instead of covering the footer. Its height (73px + the phone's safe area) is also written in
+// styles/_components.scss, which lifts the toasts above it.
+.cbar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  margin-top: var(--space-12);
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--paper-line);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 24px rgba(48, 43, 45, 0.07);
+  transition: transform var(--dur-base) var(--ease-out), visibility 0s linear 0s;
+
+  &.is-away {
+    transform: translateY(110%);
+    visibility: hidden;
+    transition: transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+  }
+
+  // narrow phones (320px): a little less air beside the texts, so the number is never cut
+  .btn {
+    padding-inline: var(--space-3);
+  }
+
+  // from the two-column layout up the pair stays beside the photos (.info is sticky)
+  @include bp.respond-to(lg) {
+    display: none;
+  }
 }
 
 // ---- contact dialog (message form in a modal) ----

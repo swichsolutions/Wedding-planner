@@ -1600,6 +1600,10 @@
     "venueType": "სივრცის ტიპი",
     "anyVenueType": "ნებისმიერი",
     "sort": "დალაგება",
+    "sortShort": {
+      "price_asc": "ჯერ იაფი",
+      "price_desc": "ჯერ ძვირი"
+    },
     "moreFilters": "მეტი ფილტრი",
     "lessFilters": "ნაკლები ფილტრი",
     "filtersLabel": "ფილტრები",
@@ -1974,7 +1978,7 @@
     "videos": "ვიდეო",
     "video": "ვიდეო",
     "contact": "დაკავშირება",
-    "contactCta": "გაგზავნე შეტყობინება",
+    "write": "მიწერე",
     "addToListCta": "სიაში დამატება",
     "addedToList": "დამატებულია შენს სიაში",
     "addToListConfirmTitle": "უკვე გაქვს სიაში",

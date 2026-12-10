@@ -2,6 +2,7 @@
 // host): ivory page, charcoal text, Mt capitals for headings, Nus for text, peach only for
 // the small topic labels, evergreen only on buttons.
 @use 'breakpoints' as bp;
+@use 'touch';
 
 :host {
   display: block;
@@ -126,6 +127,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   white-space: nowrap;
+  @include touch.hit-area(8px, 4px); // a 28px line: 44px for a finger
 }
 
 .gd__grid {

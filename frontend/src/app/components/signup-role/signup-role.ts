@@ -79,7 +79,7 @@ import { SlideIndicator } from '../../core/slide-indicator.directive';
     // phones: nothing has to fit one screen there, and a finger needs more room
     @media (max-width: 1023.98px) {
       a {
-        min-height: 40px;
+        min-height: 44px;
         padding-inline: var(--space-1); // a half is 125-140px on a phone; on the narrowest the longer one takes two lines
       }
     }

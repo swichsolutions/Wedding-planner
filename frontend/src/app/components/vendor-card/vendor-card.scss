@@ -182,6 +182,13 @@
     transition: color var(--dur-fast) var(--ease-out),
       background var(--dur-fast) var(--ease-out), transform var(--dur-spring) var(--ease-spring);
 
+    // drawn 40px, answers a finger on 44px (the button is already positioned: no mixin)
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+    }
+
     // The heart is filled all the time and the fill only shows once saved, so it can fade in
     // (a fill of "none" can't). The pop itself is .heart-pop in styles/_components.scss.
     svg {

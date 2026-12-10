@@ -18,7 +18,7 @@ import { Subscription } from 'rxjs';
 import { AuthService, afterSignUpRoute, safeReturnUrl } from '../../core/auth.service';
 import { AuthModalService } from '../../core/auth-modal.service';
 import { trapTabKey } from '../../core/a11y';
-import { focusFirstInvalid } from '../../core/forms';
+import { focusFirstInvalid, refuse } from '../../core/forms';
 import { environment } from '../../../environments/environment';
 
 // Google Identity Services (loaded on demand from https://accounts.google.com/gsi/client).
@@ -173,6 +173,14 @@ export class LoginModal {
         // 429 is the rate limit, not a wrong password: say so, or they keep retyping it.
         this.error.set(err.status === 429 ? 'pwReset.tooMany' : 'auth.invalidCredentials');
         this.loading.set(false);
+        // a wrong password: the field shakes with the error line, and the cursor goes back into
+        // it with the text selected, to type it again
+        const password = this.host.nativeElement.querySelector('#lm-pass') as HTMLInputElement | null;
+        if (err.status !== 429 && password) {
+          password.focus();
+          password.select();
+          refuse([password]);
+        }
       },
     });
   }

@@ -52,6 +52,44 @@
   }
 }
 
+// ---- Phones: toasts above a profile's contact bar (2026-12-10) ----
+// The bar (pages/vendor-profile, .cbar: 73px and the phone's safe area) holds the bottom of the
+// screen, where toasts appear too. While it is there they come up above it, not over its buttons.
+@media (max-width: 1023.98px) {
+  body:has(.cbar:not(.is-away)) .toasts {
+    bottom: calc(73px + env(safe-area-inset-bottom, 0px) + var(--space-3));
+  }
+}
+
+// ---- A refused form is felt, not only read (2026-12-10) ----
+// A form's error line shakes once as it appears. The templates draw it anew for every refusal
+// (an @if around it, cleared when the form is sent again), so it plays each time and never
+// while the person is only reading. The fields a failed submit marks shake the same way, from
+// `focusFirstInvalid` (core/forms.ts): keep the two movements alike.
+.auth__error,
+.cform__error {
+  animation: refuse 340ms var(--ease-out);
+}
+
+@keyframes refuse {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  62% {
+    transform: translateX(-3px);
+  }
+  82% {
+    transform: translateX(2px);
+  }
+}
+
 // Pill variant — kept for older templates; every .btn is a pill now.
 .btn--pill {
   border-radius: var(--radius-pill);

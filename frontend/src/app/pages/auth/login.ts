@@ -7,7 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { AuthService, defaultRouteFor, safeReturnUrl } from '../../core/auth.service';
 import { AuthModalService } from '../../core/auth-modal.service';
-import { focusFirstInvalid } from '../../core/forms';
+import { focusFirstInvalid, refuse } from '../../core/forms';
 import { pageTitle } from '../../core/page-title';
 import { environment } from '../../../environments/environment';
 
@@ -143,6 +143,14 @@ export class Login {
         // 429 is the rate limit, not a wrong password: say so, or they keep retyping it.
         this.error.set(err.status === 429 ? 'pwReset.tooMany' : 'auth.invalidCredentials');
         this.loading.set(false);
+        // a wrong password: the field shakes with the error line, and the cursor goes back into
+        // it with the text selected, to type it again
+        const password = this.host.nativeElement.querySelector('#l-pass') as HTMLInputElement | null;
+        if (err.status !== 429 && password) {
+          password.focus();
+          password.select();
+          refuse([password]);
+        }
       },
     });
   }

@@ -1,0 +1,18 @@
+// Tap targets (2026-12-10). Usage:  @use 'touch';  .x { @include touch.hit-area(8px); }
+// A finger needs about 44px; WCAG 2.2 asks for 24px at the very least. Measured on a 390px
+// screen, a handful of text links and small buttons were under that.
+
+/// A bigger place to tap than the thing looks: the link or button stays as it is drawn and
+/// takes no more room, and an invisible edge around it answers the finger too.
+/// $block: how far it reaches above (and below, unless $below says otherwise); $inline: to
+/// the sides. Keep it inside the gap to the next control, or it takes that one's taps: two
+/// such links one above the other share the gap between them. Uses ::after.
+@mixin hit-area($block, $inline: 0px, $below: $block) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: (-$block) (-$inline) (-$below);
+  }
+}

@@ -1600,6 +1600,10 @@
     "venueType": "Venue type",
     "anyVenueType": "Any",
     "sort": "Sort",
+    "sortShort": {
+      "price_asc": "Low to high",
+      "price_desc": "High to low"
+    },
     "moreFilters": "More filters",
     "lessFilters": "Fewer filters",
     "filtersLabel": "Filters",
@@ -1974,7 +1978,7 @@
     "videos": "Videos",
     "video": "video",
     "contact": "Get in touch",
-    "contactCta": "Send a message",
+    "write": "Message",
     "addToListCta": "Add to my list",
     "addedToList": "Added to your list",
     "addToListConfirmTitle": "Already in your list",

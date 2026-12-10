@@ -33,6 +33,8 @@ import { AuthService } from '../../core/auth.service';
     }
   `,
   styles: `
+    @use 'touch';
+
     :host {
       display: block;
     }
@@ -79,6 +81,7 @@ import { AuthService } from '../../core/auth.service';
       color: var(--ink);
       text-decoration: underline;
       text-underline-offset: 3px;
+      @include touch.hit-area(8px, 4px); // a 28px line: 44px for a finger
 
       // a text link: evergreen is for buttons, so hover only thickens the line
       &:hover {

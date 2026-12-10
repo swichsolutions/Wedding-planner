@@ -14,8 +14,9 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -43,6 +44,7 @@ import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.s
 import { blurredImage, sizedImage } from '../../core/images';
 import { ScrollSettled } from '../../core/scroll-settled.directive';
 import { formatGel } from '../../core/money';
+import { phoneHref, phoneText } from '../../core/phone';
 import { nameInitial } from '../../core/name-initial';
 import { formatDate } from '../../core/dates';
 import { videosOf } from '../../core/video-links';
@@ -77,7 +79,7 @@ const SCHEMA_TYPES: Record<string, string> = {
 
 @Component({
   selector: 'app-vendor-profile',
-  imports: [RouterLink, TranslatePipe, ContactForm, ShareButton, VideoPlayer, ScrollSettled],
+  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, ContactForm, ShareButton, VideoPlayer, ScrollSettled],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-profile.html',
   styleUrl: './vendor-profile.scss',
@@ -126,6 +128,13 @@ export class VendorProfile implements OnDestroy {
   protected readonly activePhoto = signal(0);
   protected readonly lightboxOpen = signal(false);
   protected readonly contactOpen = signal(false);
+  /** The number on the call button, in groups, and the link that dials it. */
+  protected readonly phoneText = phoneText;
+  protected readonly phoneHref = phoneHref;
+
+  /** Phones: the page's own contact buttons are on screen, so the bar at the bottom steps aside. */
+  protected readonly contactInView = signal(false);
+  private readonly contactBlock = viewChild<ElementRef<HTMLElement>>('contactBlock');
   private contactTrigger: HTMLElement | null = null;
   /** One ContactClick per profile visit — the first interaction counts, repeats don't inflate. */
   private contactTracked = false;
@@ -146,6 +155,18 @@ export class VendorProfile implements OnDestroy {
   private reviewsFor: string | null = null;
 
   constructor() {
+    // The contact bar (phones) leaves while the page's own contact buttons are in view. The
+    // margins take off the header at the top and the bar's own height at the bottom.
+    effect((onCleanup) => {
+      const block = this.contactBlock()?.nativeElement;
+      if (!block || !this.isBrowser || typeof IntersectionObserver === 'undefined') return;
+      const watch = new IntersectionObserver(([entry]) => this.contactInView.set(entry.isIntersecting), {
+        rootMargin: '-68px 0px -76px 0px',
+      });
+      watch.observe(block);
+      onCleanup(() => watch.disconnect());
+    });
+
     // Route params and manual retries feed ONE stream; switchMap cancels the
     // in-flight request whenever either emits, so a slow older response can
     // never land after a newer navigation and write the wrong vendor's

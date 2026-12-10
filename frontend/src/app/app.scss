@@ -779,6 +779,12 @@ main {
       color: var(--ink);
       background: var(--paper-deep);
     }
+
+    // under a finger (the phone menu, the footer): 44px, not the mouse's 36
+    @media (pointer: coarse) {
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 
   &--footer .lang__btn {

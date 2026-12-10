@@ -1,11 +1,34 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-/** Move focus to the first invalid control inside a host element (WCAG focus management). */
+/**
+ * A form was sent with something wrong in it: move focus to the first invalid control inside
+ * a host element (WCAG focus management), and let every invalid one shake once, so the
+ * refusal is felt and each field to fix is seen (2026-12-10).
+ */
 export function focusFirstInvalid(host: HTMLElement): void {
-  const el = host.querySelector(
-    'input.ng-invalid, select.ng-invalid, textarea.ng-invalid',
-  ) as HTMLElement | null;
-  el?.focus();
+  const invalid = host.querySelectorAll<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid');
+  invalid[0]?.focus();
+  refuse(invalid);
+}
+
+/** The same movement as the error line's (`refuse` in styles/_components.scss). */
+const REFUSE: Keyframe[] = [
+  { transform: 'translateX(0)' },
+  { transform: 'translateX(-6px)', offset: 0.18 },
+  { transform: 'translateX(5px)', offset: 0.4 },
+  { transform: 'translateX(-3px)', offset: 0.62 },
+  { transform: 'translateX(2px)', offset: 0.82 },
+  { transform: 'translateX(0)' },
+];
+
+/** Shake each of these once. Only at the moment a form is refused, never while someone types. */
+export function refuse(fields: Iterable<HTMLElement>): void {
+  if (typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const field of fields) {
+    // a tick box is too small to be seen moving: its whole row shakes
+    const el = (field as HTMLInputElement).type === 'checkbox' ? (field.closest('label') ?? field) : field;
+    el.animate?.(REFUSE, { duration: 340, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+  }
 }
 
 // A person's name: at least one letter, and only letters (any script — Georgian, Latin, …),

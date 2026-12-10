@@ -30,6 +30,7 @@ import {
 import { LanguageService } from '../../i18n/language.service';
 import { formatGel } from '../../core/money';
 import { VendorInvite } from '../../components/vendor-invite/vendor-invite';
+import { ChosenInView } from '../../core/chosen-in-view.directive';
 import { ContentCard } from '../../components/content-card/content-card';
 import { CatalogTextService } from '../../core/catalog-text.service';
 import { FaqItem } from '../../core/catalog-text.models';
@@ -73,7 +74,7 @@ const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter
  */
 @Component({
   selector: 'app-vendor-browse',
-  imports: [TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard],
+  imports: [TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-browse.html',
   styleUrl: './vendor-browse.scss',
@@ -150,6 +151,20 @@ export class VendorBrowse {
   /** „მეტი ფილტრი" holds the venue type and the remaining features. */
   protected readonly hasMore = computed(() => this.group() === 'venues' || this.moreFeatures().length > 0);
   protected readonly moreOpen = signal(false);
+
+  /** Phones: the filter box is open (it waits behind one button there; always open from tablets up). */
+  protected readonly filtersOpen = signal(false);
+  /** The word on the phones' order chip: „დალაგება", or the short name of the order chosen. */
+  protected readonly sortChipKey = computed(() => {
+    const sort = this.filter().sort;
+    return sort === 'price_asc' || sort === 'price_desc' ? 'vendors.sortShort.' + sort : 'vendors.sort';
+  });
+  /** How many of the box's filters are in use: the number on that button. */
+  protected readonly filterCount = computed(() => {
+    const f = this.filter();
+    const single = [f.city, f.region, f.maxPrice, f.guests, f.setting, f.venueType].filter(Boolean).length;
+    return single + (f.styles?.length ?? 0) + (f.features?.length ?? 0);
+  });
 
   protected readonly priceUnit = computed(() => defaultUnit(this.group() ?? undefined));
   protected readonly priceBuckets = computed(() => PRICE_BUCKETS[this.priceUnit()] ?? PRICE_BUCKETS['event']);

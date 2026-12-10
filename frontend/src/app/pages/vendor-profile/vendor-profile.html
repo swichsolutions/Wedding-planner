@@ -1,4 +1,29 @@
 @if (vendor(); as v) {
+  <!-- The two ways to reach the business, always side by side (Beka, 2026-12-10): the call
+       button carries the number itself, the message button sits right beside it. Drawn twice:
+       in the info block, and on phones in the bar at the bottom of the screen. -->
+  <ng-template #reach>
+    @if (v.phone) {
+      <a class="btn btn--outline-ink reach__call" [href]="phoneHref(v.phone)" (click)="trackContact()"
+        [attr.aria-label]="('profile.call' | translate) + ': ' + phoneText(v.phone)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+        </svg>
+        <span class="num reach__num">{{ phoneText(v.phone) }}</span>
+      </a>
+    }
+    @if (v.acceptsMessages) {
+      <button type="button" class="btn btn--primary reach__msg" (click)="openContact()">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        {{ 'profile.write' | translate }}
+      </button>
+    }
+  </ng-template>
+
   <article class="profile">
     <div class="container">
       <a class="profile__back" [routerLink]="backLink()" [attr.title]="backLabel()">{{ backLabel() }}</a>
@@ -100,9 +125,11 @@
             <p class="info__range num">{{ v.priceRange }}</p>
           }
 
-          <div class="info__contact">
-            @if (v.acceptsMessages) {
-              <button type="button" class="btn btn--primary info__cta" (click)="openContact()">{{ 'profile.contactCta' | translate }}</button>
+          <div class="info__contact" #contactBlock>
+            @if (v.phone || v.acceptsMessages) {
+              <div class="reach">
+                <ng-container [ngTemplateOutlet]="reach" />
+              </div>
             }
 
             <button type="button" class="btn btn--ghost info__save" [class.is-saved]="wishlist.isSaved(v.id)"
@@ -130,15 +157,6 @@
                   {{ 'profile.addToListCta' | translate }}
                 }
               </button>
-            }
-
-            @if (v.phone) {
-              <a class="contact-phone" [href]="'tel:' + v.phone" (click)="trackContact()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                  <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.58.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1A17 17 0 0 1 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.46.57 3.58.12.35.03.75-.24 1.02L6.6 10.8Z"/>
-                </svg>
-                <span class="num">{{ v.phone }}</span>
-              </a>
             }
 
             @if (v.instagram || v.facebook || v.website || v.mapUrl || v.whatsapp) {
@@ -435,6 +453,16 @@
       </section>
 
     </div>
+
+    <!-- ---------- phones: the same pair stays under the thumb (2026-12-10) ----------
+         The bar sticks to the bottom of the screen for as long as the profile is on it, steps
+         aside while the info block's own pair is in view (never two of them at once), and rests
+         above the footer at the end of the page. -->
+    @if (v.acceptsMessages || v.phone) {
+      <div class="cbar reach" [class.is-away]="contactInView()" [attr.inert]="contactInView() ? '' : null">
+        <ng-container [ngTemplateOutlet]="reach" />
+      </div>
+    }
   </article>
 
   <!-- ---------- fullscreen lightbox ---------- -->

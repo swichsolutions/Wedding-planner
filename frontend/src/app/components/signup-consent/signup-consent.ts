@@ -81,16 +81,17 @@ import { TranslatePipe } from '@ngx-translate/core';
       }
     }
 
-    // phones: the rows take two lines each there, so they need air between them (and the page
-    // scrolls anyway, nothing has to fit one screen)
+    // phones: the rows take two lines each there (and the page scrolls anyway, nothing has to
+    // fit one screen)
     @media (max-width: 1023.98px) {
       :host {
         --consent-box: 20px; // a larger box for a finger
       }
 
-      .consent__box + .consent__box,
-      .consent__err + .consent__box {
-        margin-top: var(--space-2);
+      // 44px for a finger. The rows then need no gap of their own: two lines of text sit in
+      // the middle of each, 6px from its edges (32px rows with 8px between them until 2026-12-10).
+      .consent__box {
+        min-height: 44px;
       }
     }
 
