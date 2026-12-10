@@ -5,3 +5,6 @@ capture/.demo-auth.json
 public/cap/
 capture/.demo-invite-auth.json
 public/cap-invite/
+
+# Saved sign-in tokens / one-time links of the demo accounts used for the clips: never commit.
+capture/.demo-*.json

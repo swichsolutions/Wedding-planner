@@ -23,3 +23,7 @@ backend/src/WeddingPlanner.Api/uploads/
 # ---- OS ----
 Thumbs.db
 .DS_Store
+
+# Demo-account tokens and one-time links (video/capture): never commit, never deploy.
+**/.demo-*.json
+**/.demo-*-auth.json
