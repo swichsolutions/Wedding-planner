@@ -95,3 +95,8 @@ Served as-is at `/media/...`.
   scenes on their own backdrop, 896×1200 JPG, enlarged to the cards' size): cropped to 3:4,
   the rounded dark frame at the foot of the rings picture painted out, and each backdrop
   brought to the other cards' ivory with a gain that changes from top to foot.
+  2026-12-10: `other` (the „სხვა მომსახურებები“ card) got its own picture: a gift box with a gold
+  bow, a lantern, a pearl clutch and a perfume bottle on ivory. It had shared `transport` since the
+  cars took transport on 2026-12-02. The source was a 1086×1448 WebP with transparent rounded
+  corners; flattened on ivory `#FBF8F2` and saved as `other-1086.webp` (q82) and `other.webp`
+  720×960 (q84).

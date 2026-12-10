@@ -209,8 +209,9 @@ export class Home {
     { key: 'accessories', slugs: ['aksesuarebi', 'bechdebi'], link: groupPath('accessories'), img: '/media/cat/rings.webp' },
     { key: 'beauty', slugs: ['makiaji', 'tmis-stili', 'manikiuri', 'saloni', 'movla'], link: groupPath('beauty'), img: '/media/cat/beauty.webp' },
     { key: 'cars', slugs: ['transporti', 'manqanis-gaformeba'], link: groupPath('cars'), img: '/media/cat/transport.webp' },
-    // the car picture until "other services" has one of its own (2026-12-02: the cars took transport away)
-    { key: 'other', slugs: ['bechduri-mosatsvevebi', 'koordinatori'], link: groupPath('other'), img: '/media/cat/transport.webp' },
+    // its own picture since 2026-12-10 (gifts, lantern, clutch, perfume); until then it shared the
+    // car picture, after the cars took transport away on 2026-12-02
+    { key: 'other', slugs: ['bechduri-mosatsvevebi', 'koordinatori'], link: groupPath('other'), img: '/media/cat/other.webp' },
   ];
 
   protected readonly categoryRows = computed<CategoryRow[]>(() =>
