@@ -2,6 +2,26 @@
 // The timings are tokens (styles/_tokens.scss, "Motion"); "reduce motion" switches every
 // transition and animation off in styles/_base.scss, so nothing here needs its own rule.
 
+/// A control that gives way under the finger and springs back a little past its size: every
+/// `.btn`, and whatever else is drawn as a button (a pill with a fill or an edge). Not cards,
+/// not plain words, not the halves of a switch (those have the sliding highlight below).
+///
+/// It moves the `scale` property, not `transform`. An entrance animation that keeps hold of
+/// `transform` after it ends (the home hero's button, the final call's) or a hover that lifts
+/// the control would cancel a press written as a transform, and nothing would say so: that is
+/// how only the green buttons came to give way (2026-12-11).
+///
+/// The control's own `transition` must list `scale var(--dur-spring) var(--ease-press)`: that
+/// is the way back. The way down is here, and it is fast.
+/// $to: how small. Leave it out, so every button gives the same.
+@mixin press($to: var(--press-scale)) {
+  &:active:not(:disabled) {
+    scale: $to;
+    transition-duration: var(--dur-press);
+    transition-timing-function: var(--ease-out);
+  }
+}
+
 /// The highlight that slides to the chosen half of a switch or the chosen tab of a row.
 /// `core/slide-indicator.directive.ts` (appSlideIndicator, on the same element) measures the
 /// chosen child and sets --ind-x / --ind-y / --ind-w / --ind-h; this draws one shape there and

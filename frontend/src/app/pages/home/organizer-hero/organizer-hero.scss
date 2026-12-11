@@ -1,3 +1,5 @@
+@use 'motion';
+
 // =============================================================================
 // Organizer hero ("როგორ ვაკონტროლო ყველაფერი?"): copy on the left, a tilted phone
 // playing a clip of the planning tool on the right, on one ivory panel (brandbook: white panels
@@ -69,7 +71,10 @@
   box-shadow: 0 6px 20px rgba(34, 30, 32, 0.12);
   transition:
     background var(--dur-base) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    transform var(--dur-base) var(--ease-out),
+    scale var(--dur-spring) var(--ease-press);
+
+  @include motion.press; // on `scale`, so the hover's lift below doesn't cancel it
 
   &:hover {
     background: var(--color-action-hover);

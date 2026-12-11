@@ -194,12 +194,16 @@
   // Small movements under the hand (2026-12-10): a button gives way fast and comes back a
   // touch past its size; a switch's highlight slides to the choice; a saved heart pops.
   --dur-press: 90ms;
-  --dur-spring: 360ms;
+  --dur-spring: 420ms;
   --dur-slide: 260ms; // under 300ms: these rows are used often (340 at first, 2026-12-10)
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  // a pressed button coming back: it only travels 3% of its size, so it needs a bigger share of
-  // overshoot than --ease-spring's tenth to be seen at all (about 1% past its size)
-  --ease-press: cubic-bezier(0.34, 2.2, 0.64, 1);
+  // How small a pressed control gets (styles/_motion.scss, `press`). 0.97 at first; Beka asked
+  // for more after trying it on his phone (2026-12-11): under a finger the press itself is
+  // hidden, what is seen is the way back.
+  --press-scale: 0.94;
+  // The way back goes four tenths of the dip past the control's size (about 2.4%) before it
+  // settles; --ease-spring's tenth is not seen on a movement this small.
+  --ease-press: cubic-bezier(0.34, 2.4, 0.64, 1);
 
   // ---- z-index --------------------------------------------------------------
   --z-base: 0;

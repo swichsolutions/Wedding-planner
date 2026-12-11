@@ -2,6 +2,7 @@
 // evergreen only on buttons, peach for small labels. The banner's photo, scrim and swatches are the
 // couple's own (their venue, palette and marked photos), so they sit outside the brand colours.
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -279,6 +280,9 @@
   line-height: 1.4;
   color: var(--ink);
   cursor: pointer;
+  transition: scale var(--dur-spring) var(--ease-press);
+
+  @include motion.press;
 
   &:hover {
     background: var(--paper);

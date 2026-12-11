@@ -1,5 +1,6 @@
 // Shared, reusable primitives consumed across surfaces. Keep this small and generic;
 // surface-specific styles live with their components.
+@use 'motion';
 
 // ---- Buttons ----
 .btn {
@@ -19,15 +20,12 @@
   cursor: pointer;
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out), transform var(--dur-spring) var(--ease-press);
+    color var(--dur-fast) var(--ease-out), scale var(--dur-spring) var(--ease-press);
 
-  // Pressed: the button gives a little under the finger, fast, and springs back when let go
-  // (the transition above is the way back; the one here is the way down).
-  &:active:not(:disabled) {
-    transform: scale(0.97);
-    transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-press);
-    transition-timing-function: var(--ease-out);
-  }
+  // Pressed: the button gives under the finger, fast, and springs back when let go (the
+  // transition above is the way back). A variant that sets its own `transition` must keep
+  // the `scale` part, or it comes back without the spring.
+  @include motion.press;
 }
 
 // ---- A heart that was just saved (the card's heart, the profile's save button) ----

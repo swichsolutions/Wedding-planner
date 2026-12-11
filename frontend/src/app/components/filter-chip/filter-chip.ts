@@ -114,7 +114,7 @@ const MIN_ROOM = 240;
       white-space: nowrap;
       pointer-events: none; // a drawing only: the control over it takes every press
       transition:
-        transform var(--dur-spring) var(--ease-press),
+        scale var(--dur-spring) var(--ease-press),
         border-color var(--dur-fast) var(--ease-out),
         box-shadow var(--dur-fast) var(--ease-out);
     }
@@ -184,9 +184,11 @@ const MIN_ROOM = 240;
       box-shadow: var(--ring);
     }
 
+    // the same press as every button (the press mixin in styles/_motion.scss), written
+    // out because here one element is pressed and another is drawn
     .fchip__btn:active ~ .fchip__face {
-      transform: scale(0.97);
-      transition-duration: var(--dur-press), var(--dur-fast), var(--dur-fast);
+      scale: var(--press-scale);
+      transition-duration: var(--dur-press);
       transition-timing-function: var(--ease-out);
     }
 

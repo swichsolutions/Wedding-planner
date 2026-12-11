@@ -144,7 +144,18 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   stays as it is and only how things move changes. Timings are tokens (`--dur-press`,
   `--dur-spring`, `--dur-slide`, `--ease-spring`, `--ease-press` in `_tokens.scss`); "reduce
   motion" switches all of it off (`_base.scss`, and the count-up checks it itself). No library.
-  - Every `.btn` shrinks to 0.97 while pressed and springs back (`_components.scss`). App adds an
+  - Whatever is drawn as a button gives way while pressed and springs back a little past its
+    size: every `.btn`, the catalog's chips, the home page's own pills (`.pill-cta`,
+    `.hero__cta`, `.start__card-sub`), the organizer banner's button and the guest-count chips.
+    One rule, the `press` mixin in `styles/_motion.scss`, and one depth, `--press-scale` (0.94
+    since 2026-12-11; 0.97 at first, and Beka asked for more after trying it on his phone:
+    under a finger the press is hidden, what is seen is the way back, 2.4% past its size).
+    A new control shaped like a button takes the mixin; cards, plain words, and the halves of a
+    switch or a tab row don't (those have the sliding highlight).
+    The press moves the `scale` property, never `transform`: an entrance animation that keeps
+    hold of `transform` after it ends, or a hover that lifts the control, cancels a press
+    written as a transform without a word. That is how, at first, only the green buttons gave
+    way (the hero's white button and the final call's dark one stood still). App adds an
     empty `touchstart` listener, without which iPhones don't show a pressed state at all.
   - A switch or tab row has ONE highlight that slides to the chosen child, not a background that
     jumps: put `appSlideIndicator` on the row (`core/slide-indicator.directive.ts`, it only

@@ -1,6 +1,7 @@
 // /vendors — the catalog. Brand theme (theme-brand host): ivory page, charcoal text and
 // controls, evergreen only on the search button, peach nowhere (no callouts here).
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -136,6 +137,10 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  // drawn as a button, so it gives way like one (the groups above are words: they don't)
+  transition: scale var(--dur-spring) var(--ease-press);
+
+  @include motion.press;
 
   &:hover {
     color: var(--ink);
@@ -230,13 +235,9 @@
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: transform var(--dur-spring) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
+  transition: scale var(--dur-spring) var(--ease-press), border-color var(--dur-fast) var(--ease-out);
 
-  &:active {
-    transform: scale(0.97);
-    transition-duration: var(--dur-press), var(--dur-fast);
-    transition-timing-function: var(--ease-out);
-  }
+  @include motion.press;
 
   @media (hover: hover) {
     &:hover {

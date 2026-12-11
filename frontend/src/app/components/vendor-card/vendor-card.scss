@@ -1,3 +1,5 @@
+@use 'motion';
+
 :host {
   display: block;
 }
@@ -180,7 +182,7 @@
     cursor: pointer;
     box-shadow: var(--shadow-xs);
     transition: color var(--dur-fast) var(--ease-out),
-      background var(--dur-fast) var(--ease-out), transform var(--dur-spring) var(--ease-spring);
+      background var(--dur-fast) var(--ease-out), scale var(--dur-spring) var(--ease-spring);
 
     // drawn 40px, answers a finger on 44px (the button is already positioned: no mixin)
     &::after {
@@ -203,11 +205,7 @@
     }
 
     // pressed: gives under the finger like every button, a little more because it is small
-    &:active {
-      transform: scale(0.9);
-      transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-press);
-      transition-timing-function: var(--ease-out);
-    }
+    @include motion.press(0.9);
 
     &.is-saved {
       color: var(--color-brand-500);

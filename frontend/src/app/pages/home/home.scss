@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'motion';
 
 // The home page runs on the brand theme (Mint & Peach + GF Aisi; the host carries
 // .theme-brand, styles/_brand.scss): the neutral tokens are re-pointed for this
@@ -453,7 +454,10 @@
     font-weight: var(--fw-semibold);
     text-decoration: none;
     text-shadow: none;
-    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+      scale var(--dur-spring) var(--ease-press);
+
+    @include motion.press;
 
     // a link (2026-11-03): the hover makes that visible before the pointer does
     &:hover,
@@ -895,7 +899,11 @@
   letter-spacing: 0;
   text-decoration: none;
   white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out), scale var(--dur-spring) var(--ease-press);
+
+  // the same press as every .btn. As a transform it never showed on the hero's pill: the
+  // entrance animation there keeps hold of `transform` after it ends.
+  @include motion.press;
 
   svg {
     display: none;
@@ -904,10 +912,6 @@
   &:hover {
     color: #fff;
     background: var(--color-action-hover);
-  }
-
-  &:active {
-    transform: scale(0.98);
   }
 
   // on photo sections: white pill, ink text

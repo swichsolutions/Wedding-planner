@@ -1,6 +1,7 @@
 // The plan's details fields, on the brand theme (the page hosts .theme-brand): white inputs,
 // charcoal text, Nus with line-height ≥ 1.4, evergreen only on the page's buttons.
 @use 'breakpoints' as bp;
+@use 'motion';
 
 :host {
   display: block;
@@ -118,7 +119,10 @@
   font-size: var(--fs-small);
   line-height: 1.4;
   cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    scale var(--dur-spring) var(--ease-press);
+
+  @include motion.press;
 
   &:hover {
     border-color: var(--ink);
