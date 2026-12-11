@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { CATEGORIES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES, categoryKey, offerKey } from './catalog';
+import { CATEGORIES, CATEGORY_SERVICES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES, categoryKey, offerKey } from './catalog';
 
 /**
  * The API keeps its own copy of the category list (CategoryCatalog.cs, synced into the database
@@ -99,5 +99,18 @@ describe('the API’s other per-group lists', () => {
     );
     expect(features).toEqual(FEATURES);
     expect(Object.keys(features)).toEqual(GROUPS);
+  });
+
+  // Sound and lighting for a rental and a band / DJ (2026-12-11): the API drops a tick it does not
+  // allow, so its list and the dashboard's must be one.
+  it('let the same categories tick the same services as the site (CatalogRules.CategoryServices)', () => {
+    const code = backend('WeddingPlanner.Api/CatalogRules.cs');
+    const services = Object.fromEntries(
+      Object.entries(dictionary(code, 'CategoryServices')).map(([k, v]) => [k, [...v.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1])]),
+    );
+    expect(services).toEqual(CATEGORY_SERVICES);
+    // and the save goes through that list, not the group's alone
+    const save = backend('WeddingPlanner.Api/Controllers/VendorDashboardController.cs');
+    expect(save).toContain('CatalogRules.Clean(dto.Features, CatalogRules.AllowedFor(group, v.Category.Slug))');
   });
 });

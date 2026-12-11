@@ -354,4 +354,13 @@ describe('VendorProfile: what a business also offers', () => {
     expect(listed('profile.alsoOffers')).toEqual(['category.videographer']);
     expect(listed('profile.extras')).toEqual(['catalog.features.drone']);
   });
+
+  // A band or DJ ticks lighting, sound and „აპარატურა" (2026-12-11): the same row, its genres stay extras.
+  it('lists a band’s lighting, sound and equipment as what it also offers', async () => {
+    await open({ categorySlug: 'musika', group: 'music', priceUnit: 'event', alsoOffers: ['tsamqvani'], features: ['equipment', 'jazz', 'sound', 'lighting'] });
+    expect(listed('profile.alsoOffers')).toEqual([
+      'category.host', 'catalog.features.lighting', 'catalog.features.sound', 'catalog.features.equipment',
+    ]);
+    expect(listed('profile.extras')).toEqual(['catalog.features.jazz']);
+  });
 });

@@ -661,8 +661,9 @@ export class VendorProfile implements OnDestroy {
 
   /**
    * What the business offers besides its own category, as label keys: the categories it ticked
-   * (a venue's catering reads „კვება და ქეითერინგი"), then a venue's services (staff, lighting,
-   * sound, a coordinator), which are kept with its features.
+   * (a venue's catering reads „კვება და ქეითერინგი"), then its services (a venue's staff, lighting,
+   * sound and coordinator; a rental's sound and lighting; a band's too, with its equipment), which
+   * are kept with its features.
    */
   protected offered(v: Vendor): string[] {
     return [...v.alsoOffers.map(offerKey), ...servicesAmong(v.features).map((f) => `catalog.features.${f}`)];

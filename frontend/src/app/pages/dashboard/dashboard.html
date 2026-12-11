@@ -300,7 +300,7 @@
                           {{ offerKey(c.slug) | translate }}
                         </label>
                       }
-                      <!-- a venue's services: not categories, so they are kept with its features -->
+                      <!-- services (a venue's four; sound and lighting for a rental; those and equipment for a band): not categories, so they are kept with the features -->
                       @for (f of groupServices(); track f) {
                         <label class="dash__check">
                           <input type="checkbox" [checked]="chosenFeatures().includes(f)" (change)="toggleIn('chosenFeatures', f)" />

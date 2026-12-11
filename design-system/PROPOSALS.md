@@ -68,6 +68,13 @@ both, and the photo/video filter's "both" option works. One exception (2026-12-1
 catering, shown as „კვება და ქეითერინგი", is a line on its profile only; the catering page lists
 caterers alone.
 
+**Sound and lighting** (2026-12-11) are not a sub-type and not in „სხვა მომსახურებები": The Knot,
+Zola and WeddingWire have no such category (a venue, a DJ or a rental company brings them). A
+venue, a rental (`inventari`) and a band / DJ (`musika`) tick „განათება" and „ხმა" as services,
+listed under „ასევე სთავაზობს"; a business that does only this registers as a rental. A band / DJ
+also ticks „აპარატურა" (its own gear). Revisit as
+„ხმა და განათება" under „მუსიკა და გართობა" once several such businesses want in.
+
 **Check:** missing or unneeded sub-types; the Georgian names; whether wineries (მარანი) deserve
 their own sub-type instead of being a venue type (P2).
 

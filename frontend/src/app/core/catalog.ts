@@ -98,8 +98,30 @@ export const FEATURES: Record<GroupKey, string[]> = {
  * categories the business also offers, and the dashboard asks for them there; parking and rooms
  * stay under „დამატებით". They are not catalog filters: no venue had ticked one when they were
  * added, and a filter that finds nothing is worse than none.
+ * The list is every service any business may tick, in the order they are shown; which of them a
+ * business is asked for depends on its group (FEATURES) and its category (CATEGORY_SERVICES).
+ * „აპარატურა" (equipment) is a band's or DJ's alone.
  */
-export const SERVICE_FEATURES = ['staff', 'lighting', 'sound', 'coordinator'];
+export const SERVICE_FEATURES = ['staff', 'lighting', 'sound', 'equipment', 'coordinator'];
+
+/**
+ * Services one category may tick on top of its group's features (Beka, 2026-12-11): sound and
+ * lighting for equipment rental and for bands and DJs. Sound and lighting are not a category of
+ * their own (The Knot, Zola and the rest have none: a venue, a DJ or a rental company brings them);
+ * a business that does only that registers as a rental and ticks both. A band or DJ also ticks
+ * „აპარატურა" (his word, the same day): it comes with its own gear. Mirrors
+ * CatalogRules.CategoryServices in the API, which drops any other value on save.
+ */
+export const CATEGORY_SERVICES: Record<string, string[]> = {
+  inventari: ['lighting', 'sound'],
+  musika: ['lighting', 'sound', 'equipment'],
+};
+
+/** Everything a business of this category may tick: its group's features, then its category's own services. */
+export const featuresFor = (slug: string): string[] => {
+  const group = CATEGORIES.find((c) => c.slug === slug)?.group;
+  return [...new Set([...(group ? FEATURES[group] : []), ...(CATEGORY_SERVICES[slug] ?? [])])];
+};
 
 /** A business's features that are services, in the list's own order (not the order they were ticked in). */
 export const servicesAmong = (features: readonly string[]): string[] =>

@@ -21,7 +21,6 @@ import { focusFirstInvalid } from '../../core/forms';
 import { photoErrorKey, preparePhoto } from '../../core/photo-file';
 import {
   CATEGORIES,
-  FEATURES,
   GroupKey,
   PRICE_UNITS,
   REGIONS,
@@ -31,6 +30,7 @@ import {
   categoriesIn,
   defaultUnit,
   extrasIn,
+  featuresFor,
   groupOf,
   offerKey,
   packageOwnUnit,
@@ -218,12 +218,13 @@ export class Dashboard {
   /** A category as an "also offer" tick box names itself (a venue's catering is „კვება და ქეითერინგი"). */
   protected readonly offerKey = offerKey;
   /**
-   * A venue's services (staff, lighting, sound, a coordinator): ticked beside the categories it
-   * also offers, kept with its features (`chosenFeatures`).
+   * The services this business may offer: a venue's four (staff, lighting, sound, a coordinator),
+   * sound and lighting for a rental, and those two with its equipment for a band / DJ. Ticked
+   * beside the categories it also offers, kept with its features (`chosenFeatures`).
    */
   protected readonly groupServices = computed(() => {
-    const g = this.group();
-    return g ? servicesAmong(FEATURES[g]) : [];
+    const slug = this.vendor()?.categorySlug;
+    return slug ? servicesAmong(featuresFor(slug)) : [];
   });
   /** The features left for „დამატებით". */
   protected readonly groupFeatures = computed(() => {

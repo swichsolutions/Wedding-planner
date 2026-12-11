@@ -165,6 +165,61 @@ describe('Dashboard: a package’s price unit, in the admin editor', () => {
     expect(put.request.body.alsoOffers).toEqual(['keiteringi']);
   });
 
+  // Sound and lighting are not a category (2026-12-11): a rental and a band / DJ tick them where a
+  // venue ticks its services. A business that does only sound and lighting registers as a rental.
+  const business = (categorySlug: string, group: string, features: string[] = []): VendorDashboard =>
+    ({ ...venue([]), categorySlug, group, features });
+
+  it('asks a band or DJ for lighting, sound and its equipment, after the group’s other categories', async () => {
+    await open(business('musika', 'music'));
+    expect(names('d-also-l')).toEqual([
+      'category.tamada', 'category.host', 'category.entertainment',
+      'catalog.features.lighting', 'catalog.features.sound', 'catalog.features.equipment',
+    ]);
+    expect(names('d-feat-l')).toEqual(['folk', 'pop', 'jazz', 'classical', 'electronic'].map((f) => `catalog.features.${f}`));
+  });
+
+  it('asks a rental for lighting and sound too', async () => {
+    await open(business('inventari', 'decor'));
+    expect(names('d-also-l')).toEqual([
+      'category.decor', 'category.florist',
+      'catalog.features.lighting', 'catalog.features.sound',
+    ]);
+    expect(names('d-feat-l')).toEqual([]);
+  });
+
+  it('does not ask the same groups’ other categories for them', async () => {
+    await open(business('tamada', 'music'));
+    expect(names('d-also-l')).toEqual(['category.music', 'category.host', 'category.entertainment']);
+    TestBed.resetTestingModule();
+    await open(business('dekori', 'decor'));
+    expect(names('d-also-l')).toEqual(['category.florist', 'category.rental']);
+  });
+
+  it('shows a band’s saved sound as ticked and saves a ticked lighting and equipment beside it', async () => {
+    await open(business('musika', 'music', ['jazz', 'sound']));
+    const boxOf = (name: string) => ticks('d-also-l').find((l) => l.textContent!.trim() === name)!.querySelector('input')!;
+    expect(boxOf('catalog.features.sound').checked).toBe(true);
+    expect(boxOf('catalog.features.lighting').checked).toBe(false);
+    expect(boxOf('catalog.features.equipment').checked).toBe(false);
+    for (const name of ['catalog.features.lighting', 'catalog.features.equipment']) {
+      boxOf(name).checked = true;
+      boxOf(name).dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+    el().querySelector<HTMLFormElement>('form.dash__form')!.dispatchEvent(new Event('submit'));
+    const put = httpMock.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/api/admin/vendors/2'));
+    expect(put.request.body.features).toEqual(['jazz', 'sound', 'lighting', 'equipment']);
+  });
+
+  it('asks nobody else for equipment: not a rental, not a venue', async () => {
+    await open(business('inventari', 'decor'));
+    expect(names('d-also-l')).not.toContain('catalog.features.equipment');
+    TestBed.resetTestingModule();
+    await open(venue([]));
+    expect(names('d-also-l')).not.toContain('catalog.features.equipment');
+  });
+
   // A website field beside Facebook's (2026-12-05).
   it('shows the saved website in its field', async () => {
     await open({ ...venue([]), website: 'studio.ge' });

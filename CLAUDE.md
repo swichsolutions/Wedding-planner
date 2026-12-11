@@ -329,6 +329,21 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   category). They are kept with the features (`SERVICE_FEATURES`; `CatalogRules.Features` in the
   API must list them too) and are not catalog filters. Parking and rooms stay under „დამატებით".
   When this goes live the API goes first: the old one drops a service it does not know on save.
+- **Sound and lighting are not a category (Beka, 2026-12-11).** He asked whether they need one or
+  belong in „სხვა მომსახურებები". Neither: The Knot (25 categories) and Zola (12) have none, and
+  WeddingWire's "Lighting & Decor" is decorators with a few audio firms, its smallest category.
+  There a venue, a DJ or a rental company brings them. So two categories tick „განათება" and „ხმა"
+  under „ასევე სთავაზობ", the way a venue does: „ავეჯისა და ინვენტარის გაქირავება" (`inventari`)
+  and „ბენდი და DJ" (`musika`). A business that does only sound and lighting registers as a rental.
+  A band or DJ has a third box, „აპარატურა" (`equipment`; his word, the same day: it comes with
+  its own gear), and nobody else is asked for it. On a profile the three read in one order:
+  „განათება, ხმა, აპარატურა" (`SERVICE_FEATURES` is that order for every business).
+  The list is per category, not per group (`CATEGORY_SERVICES` and `featuresFor` in
+  `core/catalog.ts`; `CatalogRules.CategoryServices` and `AllowedFor` in the API, which must
+  match): a decorator or a tamada is not asked. Not catalog filters. If the sales calls bring
+  several businesses that do only this, make „ხმა და განათება" a category under „მუსიკა და
+  გართობა" then; an empty category page now would cost more than a missing one. Same deploy
+  order: the API first.
 - **Tap targets (2026-12-10):** whatever a finger taps answers on 44px. A link that is one line
   of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
   (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and

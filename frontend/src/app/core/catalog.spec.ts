@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CATEGORIES,
+  CATEGORY_SERVICES,
   CITIES,
   FEATURES,
   GROUPS,
@@ -17,6 +18,7 @@ import {
   cityName,
   defaultUnit,
   extrasIn,
+  featuresFor,
   groupOf,
   offerKey,
   packageOwnUnit,
@@ -52,6 +54,7 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
       ...REGIONS.map((r) => `catalog.regions.${r}`),
       ...STYLES.map((s) => `catalog.styles.${s}`),
       ...Object.values(FEATURES).flat().map((f) => `catalog.features.${f}`),
+      ...Object.values(CATEGORY_SERVICES).flat().map((f) => `catalog.features.${f}`),
       ...PRICE_UNITS.map((u) => `catalog.units.${u}`),
       ...SETTINGS.map((s) => `catalog.settings.${s}`),
       ...VENUE_TYPES.map((v) => `catalog.venueTypes.${v}`),
@@ -171,11 +174,11 @@ describe('venue types: villa („ვილა“, 2026-12-02)', () => {
 describe('what a venue also offers (2026-12-11)', () => {
   it('adds four services to a venue’s features, after the two it had', () => {
     expect(FEATURES.venues).toEqual(['accommodation', 'parking', 'staff', 'lighting', 'sound', 'coordinator']);
-    expect(SERVICE_FEATURES).toEqual(['staff', 'lighting', 'sound', 'coordinator']);
+    expect(servicesAmong(FEATURES.venues)).toEqual(['staff', 'lighting', 'sound', 'coordinator']);
   });
 
   it('names them in Georgian and English', () => {
-    const names = (dict: unknown) => SERVICE_FEATURES.map((f) => t(dict, `catalog.features.${f}`));
+    const names = (dict: unknown) => servicesAmong(FEATURES.venues).map((f) => t(dict, `catalog.features.${f}`));
     expect(names(ka)).toEqual(['მომსახურე პერსონალი', 'განათება', 'ხმა', 'ღონისძიების კოორდინატორი']);
     expect(names(en)).toEqual(['Service staff', 'Lighting', 'Sound', 'Event coordinator']);
   });
@@ -200,6 +203,46 @@ describe('what a venue also offers (2026-12-11)', () => {
 
   it('names every other category as an offer by its own name', () => {
     for (const c of CATEGORIES.filter((x) => x.slug !== 'keiteringi')) expect(offerKey(c.slug)).toBe(c.key);
+  });
+});
+
+// Sound and lighting are not a category (Beka, 2026-12-11, after a look at The Knot, Zola and
+// WeddingWire): a rental and a band / DJ tick them as services, the way a venue does. A band or DJ
+// also ticks „აპარატურა" (his word, the same day).
+describe('sound and lighting for a rental and a band (2026-12-11)', () => {
+  it('lets those two categories tick lighting and sound, and no other category', () => {
+    expect(CATEGORY_SERVICES).toEqual({ inventari: ['lighting', 'sound'], musika: ['lighting', 'sound', 'equipment'] });
+    for (const slug of Object.keys(CATEGORY_SERVICES)) expect(groupOf(slug), slug).toBeDefined();
+  });
+
+  it('asks only a band or DJ for its equipment, named „აპარატურა"', () => {
+    expect(t(ka, 'catalog.features.equipment')).toBe('აპარატურა');
+    expect(t(en, 'catalog.features.equipment')).toBe('Equipment');
+    for (const c of CATEGORIES) expect(featuresFor(c.slug).includes('equipment'), c.slug).toBe(c.slug === 'musika');
+  });
+
+  it('shows the services in one order everywhere: lighting, sound, then equipment', () => {
+    expect(SERVICE_FEATURES).toEqual(['staff', 'lighting', 'sound', 'equipment', 'coordinator']);
+    expect(servicesAmong(['equipment', 'jazz', 'sound', 'lighting'])).toEqual(['lighting', 'sound', 'equipment']);
+  });
+
+  it('offers only services there: nothing new under „დამატებით", no new catalog filter', () => {
+    for (const list of Object.values(CATEGORY_SERVICES)) expect(servicesAmong(list)).toEqual(list);
+    expect(extrasIn('decor')).toEqual([]);
+    expect(extrasIn('music')).toEqual(['folk', 'pop', 'jazz', 'classical', 'electronic']);
+  });
+
+  it('adds them after the group’s own features', () => {
+    expect(featuresFor('musika')).toEqual(['folk', 'pop', 'jazz', 'classical', 'electronic', 'lighting', 'sound', 'equipment']);
+    expect(featuresFor('inventari')).toEqual(['lighting', 'sound']);
+  });
+
+  it('leaves every other category with its group’s features, a venue’s six included', () => {
+    for (const c of CATEGORIES.filter((x) => !(x.slug in CATEGORY_SERVICES))) {
+      expect(featuresFor(c.slug), c.slug).toEqual(FEATURES[c.group]);
+    }
+    expect(featuresFor('darbazi')).toEqual(['accommodation', 'parking', 'staff', 'lighting', 'sound', 'coordinator']);
+    expect(featuresFor('no-such-category')).toEqual([]);
   });
 });
 

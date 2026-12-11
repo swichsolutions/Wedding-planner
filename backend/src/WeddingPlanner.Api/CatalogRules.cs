@@ -77,6 +77,27 @@ public static class CatalogRules
     };
 
     /// <summary>
+    /// Services one category may tick on top of its group's list (Beka, 2026-12-11): sound and
+    /// lighting for equipment rental and for bands and DJs. Sound and lighting are not a category of
+    /// their own (no large wedding site has one); a business that does only that registers as a
+    /// rental. A band or DJ also ticks „აპარატურა" (equipment): it comes with its own gear.
+    /// Listed under „ასევე სთავაზობს" like a venue's services, and not filters either.
+    /// Mirrored by CATEGORY_SERVICES in core/catalog.ts.
+    /// </summary>
+    public static readonly Dictionary<string, string[]> CategoryServices = new()
+    {
+        ["inventari"] = new[] { "lighting", "sound" },
+        ["musika"] = new[] { "lighting", "sound", "equipment" },
+    };
+
+    /// <summary>What a business of this category may tick: its group's list, then its category's own services.</summary>
+    public static string[] AllowedFor(string group, string categorySlug) =>
+        (Features.GetValueOrDefault(group) ?? Array.Empty<string>())
+            .Concat(CategoryServices.GetValueOrDefault(categorySlug) ?? Array.Empty<string>())
+            .Distinct()
+            .ToArray();
+
+    /// <summary>
     /// "Also offers" categories that are a line on the profile and nothing more (Beka, 2026-12-11).
     /// A venue that ticks „კვება და ქეითერინგი" serves food in its own hall; it is not a caterer, so
     /// the catering page does not list it. Every other offer still lists the business under that
