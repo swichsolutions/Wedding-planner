@@ -1,7 +1,8 @@
 <section class="auth su">
   <div class="auth__card">
-    <!-- not for a partner joining a plan: that is no choice between couple and vendor -->
-    @if (!joining) {
+    <!-- not for a partner joining a plan, nor for someone on the way to send a message to a
+         business: neither is a choice between couple and vendor -->
+    @if (!joining && !forMessage()) {
       <app-signup-role current="couple" />
     }
     <h1>{{ (joining ? 'signup.joinTitle' : 'signup.title') | translate }}</h1>

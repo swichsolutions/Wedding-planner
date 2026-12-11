@@ -1,8 +1,10 @@
 namespace WeddingPlanner.Domain.Entities;
 
 /// <summary>
-/// A message from a couple to a vendor. CoupleId is optional: couples can contact a
-/// vendor via the public form without an account, in which case sender fields are filled.
+/// A message from a couple to a vendor. Since 2026-12-11 only a couple's account can write, and
+/// CoupleId is the plan it wrote from; messages from before that have none (the form was open to
+/// everyone then). The sender fields are what the writer typed into the form, so the business
+/// can call or mail back: answers don't go through the site.
 /// </summary>
 public class Message
 {

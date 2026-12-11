@@ -227,6 +227,37 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     `callClick`: change them together), and CSS makes the choice, since the server cannot know
     the device. This is for counting, not protection: the whole number stays in the page's code
     and in the call button's spoken name. A number `phone.ts` does not reshape is never hidden.
+  - **Writing needs a couple's account; calling does not (Beka, 2026-12-11).** Open to everyone,
+    the form let any script or passer-by write, and what a business gets must be a real lead
+    (messages are also the count featured placement will be sold with). It is the myauto.ge
+    way: the number is for everybody, writing is for an account.
+    - The account is asked for last, not first (`components/contact-form`). A visitor writes
+      and presses „გაგრძელება"; only then comes „ბოლო ნაბიჯი" with „რეგისტრაცია" and „შესვლა".
+      Signing in happens in the window over the form, and the message goes the moment they are
+      in. Signing up leaves the page: the text waits in this tab (`MessageService.rememberDraft`,
+      an hour, like the remembered save), and when they come back as a couple the profile opens
+      the form again and sends it (not counted as a second contact). The text starts waiting
+      only when one of the two buttons is pressed, and closing the form drops it
+      (`closeContact`): nothing is ever sent later for someone who read "an account is needed"
+      and turned back. One short line at the top of the form says so from the start
+      („გასაგზავნად საჭიროა ავტორიზაცია."; a four-line explanation was there first and Beka
+      found it too much): nobody is surprised at the end.
+    - Only couples write. A business account or the admin is told so and gets no form (a
+      business writing to businesses is an offer, not a lead). A signed-in couple's form
+      starts with the account's e-mail, which they can clear; „ტელეფონი ან ელფოსტა" is still
+      the rule for what the business gets. So nothing on the way to a message offers
+      „ბიზნესი მაქვს" (Beka noticed it at the end of the sign-in window): opened from the
+      form, the window has one „რეგისტრაცია" under „არ გაქვს ანგარიში?"
+      (`AuthModalService.open({ coupleOnly: true })`), and the sign-up page hides its
+      couple/business switch while a message waits (`MessageService.hasDraft`). Everywhere
+      else both stay, as decided on 2026-11-28.
+    - The API enforces it (`MessagesController`: the Couple role; the message keeps the plan it
+      came from in `CoupleId`; messages from before have none). One plan sends at most 30 a
+      day, on top of the per-address limit. E-mail confirmation is NOT asked for here (the
+      light kind stays light): an account made with an invented address can still write, so
+      this stops casual junk and scripts aimed at an open form, not someone determined.
+    - When this goes live, the site goes first and the API second: the old site posts without
+      a token, and the new API would refuse it.
   - A label on a photo („რეალური ქორწილი", which a business ticks per photo in its dashboard,
     and the photo counter) is a small dark rectangle, never a pill or green: it can't be clicked.
 - **The profile's arrow (Beka, 2026-12-11):** the arrow above a profile's photos goes back when
@@ -519,7 +550,7 @@ The app is deliberately config-driven; a bare deploy fails in specific known way
    **`Jwt:Audience`** (`render.yaml` sets both).
 3. **`ForwardedHeaders:TrustedProxies`** (array of proxy IPs) must be set behind any
    reverse proxy — otherwise every client shares the proxy's IP and the per-IP rate
-   limits (auth 10/min, messages 5/min, the contact form 3 per 10 min, tracking/search 60/min)
+   limits (auth 10/min, messages 5/min and 30 a day per couple's plan, the contact form 3 per 10 min, tracking/search 60/min)
    become site-wide.
 4. **Migrations do NOT auto-apply outside Development.** Run them explicitly on deploy
    (e.g. `dotnet ef database update` from WeddingPlanner.Infrastructure, or a migration bundle).

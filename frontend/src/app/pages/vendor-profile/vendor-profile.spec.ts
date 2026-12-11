@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AuthService } from '../../core/auth.service';
 import { PageBehind } from '../../core/page-behind.service';
 import { Vendor } from '../../core/vendor.models';
 import { VendorProfile } from './vendor-profile';
@@ -125,6 +126,102 @@ describe('VendorProfile: what the business wrote: its website and description', 
     a.addEventListener('click', (e) => e.preventDefault()); // stay on the page
     a.click();
     httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/vendors/7/track-contact'));
+  });
+});
+
+// Writing needs a couple's account (2026-12-11). A message written before the account waits in
+// the tab; the profile sends it when its writer is back as a couple, and drops it when the form
+// is closed by hand.
+describe('VendorProfile: a message that waited for an account', () => {
+  let fixture: ComponentFixture<VendorProfile>;
+  let httpMock: HttpTestingController;
+  const KEY = 'weddingplanner.messageDraft';
+  const el = () => fixture.nativeElement as HTMLElement;
+  const waiting = (vendorId = 7) =>
+    sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ vendorId, name: 'ნინო', phone: '599 12 34 56', email: '', body: 'ადრე დაწერილი', at: Date.now() }),
+    );
+  const posts = (end: string) => httpMock.match((r) => r.method === 'POST' && r.url.endsWith(end));
+
+  async function open(asCouple: boolean): Promise<void> {
+    const route = convertToParamMap({ category: 'fotografi', city: 'tbilisi', slug: 'test-studio-7' });
+    TestBed.configureTestingModule({
+      imports: [VendorProfile],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(route), snapshot: { paramMap: route }, queryParamMap: of(convertToParamMap({})) },
+        },
+      ],
+    });
+    if (asCouple) {
+      TestBed.inject(AuthService).renewSession({ token: 'jwt', email: 'nino@example.com', roles: ['Couple'], vendorId: null });
+    }
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VendorProfile);
+    await fixture.whenStable();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/vendors/fotografi/tbilisi/test-studio-7'))
+      .flush(business({}));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    httpMock.match(() => true);
+    localStorage.clear();
+    sessionStorage.clear();
+    document.body.style.overflow = '';
+  });
+
+  it('opens the form by itself and sends it once its writer is back as a couple, without counting a second contact', async () => {
+    waiting();
+    await open(true);
+
+    expect(el().querySelector('.cmodal')).not.toBeNull();
+    const sent = posts('/api/messages');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].request.body).toEqual({ vendorId: 7, senderName: 'ნინო', senderPhone: '599 12 34 56', body: 'ადრე დაწერილი' });
+    expect(posts('/track-contact')).toHaveLength(0); // counted when they first pressed the button
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('opens nothing for a visitor, and nothing for a message written to another business', async () => {
+    waiting();
+    await open(false);
+    expect(el().querySelector('.cmodal')).toBeNull();
+    expect(posts('/api/messages')).toHaveLength(0);
+    TestBed.resetTestingModule();
+
+    waiting(8);
+    await open(true);
+    expect(el().querySelector('.cmodal')).toBeNull();
+    expect(posts('/api/messages')).toHaveLength(0);
+  });
+
+  it('drops the waiting message when the form is closed by hand', async () => {
+    await open(false);
+    el().querySelector<HTMLButtonElement>('button.reach__msg')!.click();
+    await fixture.whenStable();
+    expect(el().querySelector('.cmodal')).not.toBeNull();
+    expect(posts('/track-contact')).toHaveLength(1);
+
+    waiting(); // as the last step's "sign in" or "sign up" leaves it
+    el().querySelector<HTMLButtonElement>('.cmodal__close')!.click();
+    await fixture.whenStable();
+
+    expect(el().querySelector('.cmodal')).toBeNull();
+    expect(sessionStorage.getItem(KEY)).toBeNull();
   });
 });
 

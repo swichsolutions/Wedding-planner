@@ -20,6 +20,75 @@
   font-size: var(--fs-caption);
 }
 
+// Said at the top of the form to someone without an account, before they type anything: one
+// short line (Beka, 2026-12-11: the four-line version was too much), in a low sunken strip so
+// it reads as a notice and not as one more line of the intro. Alone (--alone) it stands in for
+// the whole form, for an account that doesn't write.
+.cform__note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--paper-deep);
+  color: var(--ink-700, var(--color-text-secondary));
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+
+  &--alone {
+    padding: var(--space-5);
+    font-size: var(--fs-small);
+  }
+}
+
+// The last step for a visitor: sign up or sign in, and a quiet way back to the text.
+.cstep {
+  display: grid;
+  gap: var(--space-4);
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-h4, 1.25rem);
+    outline: none; // focused by script so a screen reader starts here; not a control
+  }
+
+  &__body {
+    margin: 0;
+    color: var(--ink-700, var(--color-text-secondary));
+    line-height: 1.55;
+  }
+
+  &__actions {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+
+    @media (min-width: 600px) {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .btn {
+      width: 100%;
+    }
+  }
+
+  &__back {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-small);
+    color: var(--ink-700, var(--color-text-secondary));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
 .cform__row {
   display: grid;
   gap: var(--space-5);

@@ -9,6 +9,13 @@ import { NavigationStart, Router } from '@angular/router';
 @Injectable({ providedIn: 'root' })
 export class AuthModalService {
   readonly isOpen = signal(false);
+  /**
+   * Opened on the way to something only a couple's account does (writing to a business): under
+   * "no account yet?" the window offers the couple's sign-up alone, not the choice between the
+   * two accounts, which there leads a business nowhere.
+   */
+  readonly coupleOnly = signal(false);
+  private closedAt = Number.NEGATIVE_INFINITY;
 
   constructor() {
     // Back/forward (or any navigation) with the modal open must not leave the
@@ -21,11 +28,23 @@ export class AuthModalService {
     }
   }
 
-  open(): void {
+  open(opts: { coupleOnly?: boolean } = {}): void {
+    this.coupleOnly.set(!!opts.coupleOnly);
     this.isOpen.set(true);
   }
 
   close(): void {
+    if (this.isOpen()) this.closedAt = Date.now();
     this.isOpen.set(false);
+  }
+
+  /**
+   * True during the very key press or click that closed the window. A page whose own dialog
+   * can sit under this window (the profile's message form, at its last step) asks before it
+   * acts on Escape, so one press closes one thing: this window's handler runs first and by
+   * then `isOpen` already says no.
+   */
+  closedJustNow(): boolean {
+    return Date.now() - this.closedAt < 80;
   }
 }

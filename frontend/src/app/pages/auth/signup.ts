@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService, afterSignUpRoute, defaultRouteFor, safeReturnUrl } from '../../core/auth.service';
 import { AuthModalService } from '../../core/auth-modal.service';
 import { focusFirstInvalid, passwordChecks, passwordValidator } from '../../core/forms';
+import { MessageService } from '../../core/message.service';
 import { pageTitle } from '../../core/page-title';
 import { SignupConsent } from '../../components/signup-consent/signup-consent';
 import { SignupRole } from '../../components/signup-role/signup-role';
@@ -38,6 +39,11 @@ export class Signup {
   private readonly returnUrl = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   /** Arrived from a partner invitation: the copy talks about joining their plan. */
   protected readonly joining = !!this.returnUrl?.startsWith('/partner/');
+  /**
+   * Here to send a message written on a business's profile, which only a couple's account does
+   * (the text waits in MessageService): the couple/business switch would lead nowhere.
+   */
+  protected readonly forMessage = signal(false);
   protected readonly googleEnabled = !!environment.googleClientId;
 
   protected readonly loading = signal(false);
@@ -55,6 +61,13 @@ export class Signup {
   });
 
   constructor() {
+    // The waiting message lives in the tab, which the server can't see: a page that was loaded
+    // (not walked to) learns of it only once awake, so its first drawing matches the server's.
+    const messages = inject(MessageService);
+    const ask = () => this.forMessage.set(messages.hasDraft());
+    if (this.router.navigated) ask();
+    else afterNextRender(ask);
+
     pageTitle('signup.title');
     // A sign-up form has nothing to rank for.
     inject(Meta).updateTag({ name: 'robots', content: 'noindex' });
@@ -75,7 +88,7 @@ export class Signup {
 
   /** Google (and "I already have an account") live in the sign-in window. */
   protected openSignIn(): void {
-    this.authModal.open();
+    this.authModal.open({ coupleOnly: this.forMessage() });
   }
 
   protected submit(): void {

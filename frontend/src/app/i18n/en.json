@@ -1644,7 +1644,16 @@
     "bodyTooLong": "Message is too long – up to 4000 characters.",
     "required": "This field is required",
     "invalidEmail": "Invalid email address",
-    "contactRequired": "Add a phone or email"
+    "contactRequired": "Add a phone or email",
+    "accountHint": "You need to sign in to send.",
+    "continue": "Continue",
+    "stepTitle": "One last step",
+    "stepBody": "Your message is ready. Sign in or create an account to send it: that way the vendor knows a real couple is writing.",
+    "stepSignUp": "Create an account",
+    "stepSignIn": "Sign in",
+    "stepBack": "Edit the text",
+    "coupleOnly": "Vendors are written to from a couple’s account. This account can’t send messages.",
+    "tooMany": "Too many messages in a short time. Try again later or call them directly."
   },
   "guestListPage": {
     "title": "Guest list",

@@ -166,6 +166,11 @@
     white-space: normal; // two words may take two lines on a narrow phone
     line-height: 1.2;
   }
+
+  // one way on (see the template): the single button takes the row
+  &--one {
+    grid-template-columns: 1fr;
+  }
 }
 
 // a finger needs more than a mouse: the two choices are 44px tall on touch screens

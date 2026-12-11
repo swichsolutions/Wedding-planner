@@ -30,7 +30,9 @@ import { REGIONS, categoryKey } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
+import { AuthModalService } from '../../core/auth-modal.service';
 import { AuthService } from '../../core/auth.service';
+import { MessageService } from '../../core/message.service';
 import { PageBehind } from '../../core/page-behind.service';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor } from '../../core/vendor.models';
@@ -92,6 +94,8 @@ export class VendorProfile implements OnDestroy {
   private readonly vendorService = inject(VendorService);
   private readonly reviewSvc = inject(ReviewService);
   protected readonly auth = inject(AuthService);
+  private readonly authModal = inject(AuthModalService);
+  private readonly messageDrafts = inject(MessageService);
   private readonly pageBehind = inject(PageBehind);
   protected readonly budgetVendors = inject(BudgetVendorsService);
   protected readonly wishlist = inject(WishlistService);
@@ -262,6 +266,18 @@ export class VendorProfile implements OnDestroy {
       }
     });
 
+    // Someone wrote to this business before they had an account, went to sign up (or their
+    // session had run out) and is back as a couple: the form opens again and sends what they
+    // wrote (ContactForm does the sending; the text waited in MessageService). Not counted as
+    // a contact again: the press that started it was.
+    effect(() => {
+      const v = this.vendor();
+      if (!v || !this.isBrowser || !this.auth.isCouple()) return;
+      untracked(() => {
+        if (!this.contactOpen() && this.messageDrafts.draftFor(v.id)) this.openContact(false);
+      });
+    });
+
     // The thumbnail strip follows the photo shown (2026-12-03: on a phone only ~4 thumbnails
     // fit, and after the arrows went past them nobody could tell which photo this was or
     // when the photos ended). Scroll the strip itself, sideways only: scrollIntoView would
@@ -429,14 +445,17 @@ export class VendorProfile implements OnDestroy {
     this.vendorService.trackContact(v.id);
   }
 
-  protected openContact(): void {
-    this.trackContact();
+  protected openContact(counted = true): void {
+    if (counted) this.trackContact();
     this.contactTrigger = this.doc.activeElement as HTMLElement | null;
     this.contactOpen.set(true);
     this.doc.body.style.overflow = 'hidden'; // lock background scroll
   }
 
   protected closeContact(): void {
+    // Closed by hand: a message that was waiting for an account is dropped with it. Leaving the
+    // page for sign-up does not come through here, so that one keeps waiting.
+    this.messageDrafts.forgetDraft();
     this.contactOpen.set(false);
     this.doc.body.style.overflow = '';
     this.contactTrigger?.focus(); // restore focus to the trigger (a11y)
@@ -563,7 +582,9 @@ export class VendorProfile implements OnDestroy {
   @HostListener('document:keydown', ['$event'])
   protected onKeydown(event: KeyboardEvent): void {
     if (this.contactOpen()) {
-      if (event.key === 'Escape') this.closeContact();
+      // the sign-in window may be open over the form (its last step): Escape closes that one
+      const signInOnTop = this.authModal.isOpen() || this.authModal.closedJustNow();
+      if (event.key === 'Escape' && !signInOnTop) this.closeContact();
       return;
     }
     if (!this.lightboxOpen()) return;

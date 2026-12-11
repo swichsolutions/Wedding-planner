@@ -9,8 +9,27 @@
     <h3 class="form-result__title">{{ 'contact.sentTitle' | translate }}</h3>
     <p class="form-result__body">{{ 'contact.sentBody' | translate }}</p>
   </div>
+} @else if (wrongAccount()) {
+  <!-- signed in as a business or the admin: those accounts don't write to businesses -->
+  <p class="cform__note cform__note--alone" role="status">{{ 'contact.coupleOnly' | translate }}</p>
+} @else if (state() === 'account') {
+  <!-- written, and no account yet: the last step. Choosing either way keeps the text. -->
+  <div class="cstep">
+    <h3 class="cstep__title" tabindex="-1">{{ 'contact.stepTitle' | translate }}</h3>
+    <p class="cstep__body">{{ 'contact.stepBody' | translate }}</p>
+    <div class="cstep__actions">
+      <a class="btn btn--primary" routerLink="/signup" [queryParams]="{ returnUrl: here }" (click)="keep()">{{ 'contact.stepSignUp' | translate }}</a>
+      <button type="button" class="btn btn--outline-ink" (click)="signIn()">{{ 'contact.stepSignIn' | translate }}</button>
+    </div>
+    <button type="button" class="cstep__back" (click)="edit()">{{ 'contact.stepBack' | translate }}</button>
+  </div>
 } @else {
   <form [formGroup]="form" (ngSubmit)="submit()" class="cform" novalidate>
+    @if (visitor()) {
+      <!-- said before anything is typed, not after: an account comes at the end -->
+      <p class="cform__note">{{ 'contact.accountHint' | translate }}</p>
+    }
+
     <div class="cform__field">
       <label for="cf-name">{{ 'contact.name' | translate }} <span class="req" aria-hidden="true">*</span></label>
       <input id="cf-name" type="text" formControlName="name" autocomplete="name" maxlength="200" aria-required="true" />
@@ -56,10 +75,12 @@
 
     @if (state() === 'error') {
       <p class="cform__error cform__error--block" role="alert">{{ 'contact.errorBody' | translate }}</p>
+    } @else if (state() === 'busy') {
+      <p class="cform__error cform__error--block" role="alert">{{ 'contact.tooMany' | translate }}</p>
     }
 
     <button type="submit" class="btn btn--primary" [disabled]="state() === 'sending'">
-      {{ (state() === 'sending' ? 'contact.sending' : 'contact.send') | translate }}
+      {{ (state() === 'sending' ? 'contact.sending' : visitor() ? 'contact.continue' : 'contact.send') | translate }}
     </button>
   </form>
 }
