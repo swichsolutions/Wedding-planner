@@ -31,6 +31,7 @@ import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
 import { AuthService } from '../../core/auth.service';
+import { PageBehind } from '../../core/page-behind.service';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor } from '../../core/vendor.models';
 import { Review, ReviewService } from '../../core/review.service';
@@ -91,6 +92,7 @@ export class VendorProfile implements OnDestroy {
   private readonly vendorService = inject(VendorService);
   private readonly reviewSvc = inject(ReviewService);
   protected readonly auth = inject(AuthService);
+  private readonly pageBehind = inject(PageBehind);
   protected readonly budgetVendors = inject(BudgetVendorsService);
   protected readonly wishlist = inject(WishlistService);
   /** True for the moment after a tap saved the vendor: the heart's pop (styles/_components.scss). */
@@ -308,6 +310,19 @@ export class VendorProfile implements OnDestroy {
   /** Current app URL for sign-in returnUrl (mirrors the vendor-card save flow). */
   protected currentUrl(): string {
     return this.router.url;
+  }
+
+  /**
+   * The arrow above the photos. A visitor who came from a page of this site goes back to it (the
+   * list as they left it), under the word „უკან": Beka, 2026-12-11, who pressed the arrow on a
+   * profile opened from a list and landed on the category's city page instead. With nothing of
+   * ours behind (a search result, a shared link) it stays the link below, which is also what the
+   * server draws, so search engines keep finding the city page from every profile.
+   */
+  protected readonly canReturn = this.pageBehind.canReturn;
+
+  protected goBack(): void {
+    this.pageBehind.back();
   }
 
   /** "Up" goes to the vendor's own category×city landing page, not the generic browse. */
@@ -656,7 +671,7 @@ export class VendorProfile implements OnDestroy {
     const region = v.region ? this.translate.instant(`catalog.regions.${v.region}`) : '';
     const city = v.city ? this.cityLabel(v) : '';
     if (!city) return region;
-    return region && region !== v.city ? `${city}, ${region}` : city;
+    return region && region !== city ? `${city}, ${region}` : city;
   }
 
   // ---- reviews ----

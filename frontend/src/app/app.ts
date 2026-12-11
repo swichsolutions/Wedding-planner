@@ -38,6 +38,7 @@ import { ContentKind, GUIDES_PATH, KIND_SECTION } from './core/content.models';
 import { SCHEDULES_PATH } from './core/schedule-addresses';
 import { AuthModalService } from './core/auth-modal.service';
 import { NotificationService } from './core/notification.service';
+import { PageBehind } from './core/page-behind.service';
 import { LoginModal } from './components/login-modal/login-modal';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 import { Toasts } from './components/toasts/toasts';
@@ -181,6 +182,9 @@ export class App {
     // (index.html's), not the one the previous page left behind.
     const meta = inject(Meta);
     const defaultDescription = meta.getTag("name='description'")?.content ?? '';
+    // Started here, not by the first page that asks it: it must see every page of the visit
+    // from the first one on, or it has nothing to say about what is behind the open page.
+    inject(PageBehind);
     this.router.events.subscribe((e) => {
       if (!(e instanceof NavigationStart)) return;
       meta.removeTag("name='robots'");

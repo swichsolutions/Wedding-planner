@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CHANGES_RETRY_SECONDS,
+  CHANGES_TRUST_SECONDS,
+  CHANGES_WAIT_MS,
   EDGE_CACHE_SECONDS,
   EDGE_KEEP_SECONDS,
   EdgeCache,
   SITEMAP_CACHE_SECONDS,
   browserRenderedShell,
+  changeMarks,
   edgeCacheKey,
   isCacheablePage,
   sitemapFromApi,
@@ -299,6 +303,226 @@ describe('withEdgeCache, past the fresh window', () => {
     // a copy stored before builds were recorded counts as another deploy's
     c.store.get(`${B}/vendors`)?.headers.delete('x-edge-build');
     expect((await ask('deploy-2')).headers.get('x-edge-cache')).toBe('MISS');
+  });
+});
+
+// An edit shows to the first visitor after it (Beka, 2026-12-11): the API gives every page a
+// mark that moves when its data changes, and a stored copy with an older mark is not served.
+describe('changeMarks: what the API says has changed', () => {
+  const API = 'https://api.weddingplanner.ge';
+  const T = 1_800_000_000_000;
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  /** The API as it answers GET /api/changes now, and a clock. */
+  function setup(said: unknown = { since: 100, paths: { '/floristi/tbilisi/bloomings-store-37': 250 } }) {
+    let time = T;
+    const api = { said, status: 200 };
+    const fetcher = vi.fn(async (_url: string, _init: { signal: AbortSignal }) => json(api.said, api.status));
+    return { api, fetcher, markOf: changeMarks(API, fetcher, () => time), at: (seconds: number) => void (time = T + seconds * 1000) };
+  }
+
+  it('gives a changed page its own mark, and every other page the mark of the API\'s start', async () => {
+    const { markOf, fetcher } = setup();
+    expect(await markOf('/floristi/tbilisi/bloomings-store-37')).toBe('250');
+    expect(await markOf('/floristi/tbilisi/bloomings-store-37/')).toBe('250'); // a slash at the end is the same page
+    expect(await markOf('/floristi/tbilisi')).toBe('100');
+    expect(await markOf('/')).toBe('100');
+    expect(await markOf('/constructor')).toBe('100'); // a path is never read as anything but an address
+    expect(fetcher.mock.calls[0][0]).toBe(`${API}/api/changes`);
+  });
+
+  it('asks the API once for the visits that come close together, and again after a few seconds', async () => {
+    const { markOf, fetcher, api, at } = setup();
+    await markOf('/vendors');
+    await markOf('/fotografi');
+    at(CHANGES_TRUST_SECONDS);
+    await markOf('/vendors');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    api.said = { since: 100, paths: { '/vendors': 900 } };
+    at(CHANGES_TRUST_SECONDS + 1);
+    expect(await markOf('/vendors')).toBe('900');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('knows nothing when the API fails, and leaves it alone for a while', async () => {
+    const { markOf, fetcher, api, at } = setup();
+    api.status = 500;
+    expect(await markOf('/vendors')).toBeNull();
+    at(CHANGES_RETRY_SECONDS);
+    expect(await markOf('/vendors')).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    api.status = 200;
+    at(CHANGES_RETRY_SECONDS + 1);
+    expect(await markOf('/vendors')).toBe('100');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('knows nothing from an answer of another shape (an API from before this, an error page)', async () => {
+    for (const said of [null, [], 'ok', {}, { since: 100 }, { paths: {} }, { since: '', paths: {} }, { since: 100, paths: null }]) {
+      expect(await setup(said).markOf('/vendors'), JSON.stringify(said)).toBeNull();
+    }
+    const html404 = changeMarks(API, async () => new Response('<html>Not found</html>', { status: 404 }), () => T);
+    expect(await html404('/vendors')).toBeNull();
+    const notJson = changeMarks(API, async () => new Response('<html>hello</html>'), () => T);
+    expect(await notJson('/vendors')).toBeNull();
+    const unreachable = changeMarks(API, () => Promise.reject(new Error('down')), () => T);
+    expect(await unreachable('/vendors')).toBeNull();
+  });
+
+  it('stops waiting for a slow API', async () => {
+    vi.useFakeTimers();
+    try {
+      const slow = (_url: string, init: { signal: AbortSignal }) =>
+        new Promise<Response>((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted'))));
+      const waiting = changeMarks(API, slow, () => T)('/vendors');
+      await vi.advanceTimersByTimeAsync(CHANGES_WAIT_MS);
+      expect(await waiting).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks nothing where no API is named (a build that calls the API on its own address)', async () => {
+    const fetcher = vi.fn(async () => json({ since: 1, paths: {} }));
+    expect(await changeMarks('', fetcher)('/vendors')).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('withEdgeCache, when the page\'s data has changed', () => {
+  const T = 1_800_000_000_000;
+  const PROFILE = '/floristi/tbilisi/bloomings-store-37';
+
+  /** A cache, a render that answers "v1", "v2"…, and the marks as the API has them now. */
+  function setup() {
+    const c = fakeCache();
+    let time = T;
+    let version = 0;
+    const marks: { since: string | null; paths: Record<string, string> } = { since: '100', paths: {} };
+    const markOf = vi.fn(async (pathname: string) => (marks.since === null ? null : (marks.paths[pathname] ?? marks.since)));
+    const render = vi.fn(async () => html(200, {}, `<html>v${++version}</html>`));
+    const ask = (path = PROFILE) => withEdgeCache(new Request(B + path), c.cache, c.ctx, render, () => time, undefined, markOf);
+    return { ...c, marks, markOf, render, ask, at: (ms: number) => void (time = T + ms) };
+  }
+
+  it('renders the page for the first visitor after an edit, however young the stored copy', async () => {
+    const { ask, marks, render, settle } = setup();
+    await ask();
+    await settle();
+    expect((await ask()).headers.get('x-edge-cache')).toBe('HIT');
+
+    marks.paths[PROFILE] = '250'; // the business saved its profile
+    const first = await ask();
+    expect(first.headers.get('x-edge-cache')).toBe('MISS');
+    expect(await first.text()).toContain('v2');
+    await settle();
+
+    const second = await ask();
+    expect(second.headers.get('x-edge-cache')).toBe('HIT');
+    expect(await second.text()).toContain('v2');
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not serve yesterday\'s copy of an edited page, as it did (the first visitor got it)', async () => {
+    const { ask, at, marks, settle } = setup();
+    await ask();
+    await settle();
+
+    at(20 * 3600 * 1000);
+    marks.paths[PROFILE] = '250';
+    const res = await ask();
+    expect(res.headers.get('x-edge-cache')).toBe('MISS');
+    expect(await res.text()).toContain('v2');
+  });
+
+  it('leaves the other pages\' copies alone, and every filter of an edited list goes', async () => {
+    const { ask, marks, render, settle } = setup();
+    await ask('/fotografi');
+    await ask('/fotografi?region=kakheti');
+    await ask('/darbazi');
+    await settle();
+
+    marks.paths['/fotografi'] = '300';
+    expect((await ask('/darbazi')).headers.get('x-edge-cache')).toBe('HIT');
+    expect((await ask('/fotografi')).headers.get('x-edge-cache')).toBe('MISS');
+    expect((await ask('/fotografi?region=kakheti')).headers.get('x-edge-cache')).toBe('MISS');
+    expect(render).toHaveBeenCalledTimes(5);
+  });
+
+  it('renders every page once more after the API has started again (its list starts empty)', async () => {
+    const { ask, marks, settle } = setup();
+    await ask();
+    await settle();
+
+    marks.since = '5000';
+    expect((await ask()).headers.get('x-edge-cache')).toBe('MISS');
+    await settle();
+    expect((await ask()).headers.get('x-edge-cache')).toBe('HIT');
+  });
+
+  it('goes by age alone while the API does not answer, and renders once more when it does', async () => {
+    const { ask, at, marks, settle, store } = setup();
+    marks.since = null;
+    await ask();
+    await settle();
+    expect((await ask()).headers.get('x-edge-cache')).toBe('HIT');
+    at(10 * 60_000);
+    expect((await ask()).headers.get('x-edge-cache')).toBe('STALE');
+    await settle();
+
+    // what was stored meanwhile may be older than a change nobody could tell us about
+    marks.since = '100';
+    expect((await ask()).headers.get('x-edge-cache')).toBe('MISS');
+    await settle();
+    expect(store.get(B + PROFILE)?.headers.get('x-edge-data')).toBe('100');
+    expect((await ask()).headers.get('x-edge-cache')).toBe('HIT');
+  });
+
+  it('keeps going when the question itself fails', async () => {
+    const c = fakeCache();
+    const failing = () => Promise.reject(new Error('down'));
+    const render = vi.fn(async () => html());
+    const ask = () => withEdgeCache(new Request(B + PROFILE), c.cache, c.ctx, render, () => T, undefined, failing);
+    expect((await ask()).headers.get('x-edge-cache')).toBe('MISS');
+    await c.settle();
+    expect((await ask()).headers.get('x-edge-cache')).toBe('HIT');
+  });
+
+  it('writes the mark known before the render on the copy: a change during the render is not missed', async () => {
+    const { ask, marks, render, settle, store } = setup();
+    render.mockImplementationOnce(async () => {
+      marks.paths[PROFILE] = '250'; // saved while the page was being rendered: the copy may show either state
+      return html(200, {}, '<html>during</html>');
+    });
+    await ask();
+    await settle();
+    expect(store.get(B + PROFILE)?.headers.get('x-edge-data')).toBe('100');
+    expect((await ask()).headers.get('x-edge-cache')).toBe('MISS');
+  });
+
+  it('never shows a visitor the mark, and asks nothing for a page it does not store', async () => {
+    const { ask, markOf, settle } = setup();
+    const miss = await ask();
+    await settle();
+    const hit = await ask();
+    for (const res of [miss, hit]) expect(res.headers.has('x-edge-data')).toBe(false);
+
+    markOf.mockClear();
+    await ask('/w/nino/CODE');
+    expect(markOf).not.toHaveBeenCalled();
+  });
+
+  it('refreshes a copy past its fresh window under the mark of that moment', async () => {
+    const { ask, at, settle, store } = setup();
+    await ask('/vendors');
+    await settle();
+    at(10 * 60_000);
+    expect((await ask('/vendors')).headers.get('x-edge-cache')).toBe('STALE');
+    await settle();
+    expect(store.get(`${B}/vendors`)?.headers.get('x-edge-data')).toBe('100');
+    expect((await ask('/vendors')).headers.get('x-edge-cache')).toBe('HIT');
   });
 });
 

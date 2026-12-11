@@ -142,3 +142,11 @@ A render costs 45–120 ms of CPU (up to about 1 s from cold), and the Workers f
 (each one is stored with the Worker version that rendered it), a quick check of all sitemap pages
 used up the free plan's tolerance, and every page not yet re-stored answered 503 (error 1102,
 `exceededCpu` in `npx wrangler tail --env live`) until the plan was switched.
+
+**Edits show at once (2026-12-11).** A stored page is now kept for a day (served as it is for
+5 minutes, then served and re-rendered behind the visitor), and the Worker asks the API which
+pages have changed (`GET /api/changes`, at most once per 5 s) before it serves one: a page whose
+data changed after its copy was made is rendered for that visitor. The API keeps that list in
+memory, so an API restart or deploy makes every page render once on its next visit, as a site
+deploy does: keep the API on one instance, and don't crawl the site right after restarting it.
+The Worker and the API can go live in either order (a Worker that gets no list serves by age).

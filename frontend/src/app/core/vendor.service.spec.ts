@@ -41,6 +41,28 @@ describe('VendorService (API is the source of truth — no mock fallback)', () =
     expect(result![0].categoryKey).toBe('category.photographer');
   });
 
+  it('writes a city typed in Latin letters in Georgian, on lists, profiles and city links', () => {
+    const latin = { ...DTO, city: 'Tbilisi', photos: [{ id: 1, url: 'a.jpg', alt: null }] };
+    let listed: Vendor[] | undefined;
+    let one: Vendor | undefined;
+    service.list().subscribe((r) => (listed = r));
+    httpMock.expectOne((req) => req.url.endsWith('/api/vendors')).flush([latin]);
+    service.getBySlug('fotografi', 'tbilisi', 'studia-nateli').subscribe((r) => (one = r));
+    httpMock.expectOne((req) => req.url.includes('/api/vendors/fotografi/')).flush(latin);
+
+    expect(listed![0].city).toBe('თბილისი');
+    expect(one!.city).toBe('თბილისი');
+    expect(one!.photos[0].alt).toBe('სტუდია ნათელი – თბილისი');
+
+    let cities: string[] | undefined;
+    service.pairings().subscribe((r) => (cities = r.map((p) => p.city)));
+    httpMock.expectOne((req) => req.url.endsWith('/api/vendors/pairings')).flush([
+      { categorySlug: 'fotografi', citySlug: 'tbilisi', city: 'Tbilisi', count: 2 },
+      { categorySlug: 'fotografi', citySlug: 'batumi', city: 'ბათუმი', count: 1 },
+    ]);
+    expect(cities).toEqual(['თბილისი', 'ბათუმი']);
+  });
+
   it('propagates list errors instead of substituting fake vendors', () => {
     let result: Vendor[] | undefined;
     let error: unknown;

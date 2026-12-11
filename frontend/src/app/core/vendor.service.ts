@@ -5,6 +5,7 @@ import { Observable, catchError, map, of, throwError, timeout } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { categoryKey } from './catalog';
+import { cityKa } from './city-name';
 import { Vendor, VendorFilter } from './vendor.models';
 
 /** API payload — same shape as Vendor, minus the derived category i18n key. */
@@ -14,7 +15,7 @@ type VendorDto = Omit<Vendor, 'categoryKey'>;
 export interface Pairing {
   categorySlug: string;
   citySlug: string;
-  /** Georgian display name as stored on the vendors (e.g. "თბილისი"). */
+  /** Georgian display name (e.g. "თბილისი"): the vendors' own, see cityKa for one typed in Latin. */
   city: string;
   count: number;
 }
@@ -109,7 +110,10 @@ export class VendorService {
    * the links are essential (they usually degrade to hidden rows).
    */
   pairings(): Observable<Pairing[]> {
-    return this.http.get<Pairing[]>(`${this.base}/api/vendors/pairings`).pipe(timeout(this.limitMs));
+    return this.http.get<Pairing[]>(`${this.base}/api/vendors/pairings`).pipe(
+      timeout(this.limitMs),
+      map((pairings) => pairings.map((p) => ({ ...p, city: cityKa(p.city, p.citySlug) }))),
+    );
   }
 
   /**
@@ -120,6 +124,9 @@ export class VendorService {
   categoryStats(): Observable<CategoryStat[]> {
     return this.http.get<CategoryStat[]>(`${this.base}/api/vendors/categories`).pipe(
       timeout(4000),
+      map((stats) =>
+        stats.map((s) => ({ ...s, cities: s.cities.map((c) => ({ ...c, city: cityKa(c.city, c.citySlug) })) })),
+      ),
       catchError(() => of([] as CategoryStat[])),
     );
   }
@@ -138,14 +145,20 @@ export class VendorService {
   }
 }
 
-/** API DTO → frontend model: derive the category i18n key from its slug. */
+/**
+ * API DTO → frontend model: derive the category i18n key from its slug, and write the city in
+ * Georgian letters where the business typed a town we know in Latin (cityKa), so no page has to
+ * think about it.
+ */
 function toVendor(dto: VendorDto): Vendor {
+  const city = cityKa(dto.city, dto.citySlug);
   return {
     ...dto,
+    city,
     categoryKey: categoryKey(dto.categorySlug),
     // The API sends alt: null when the vendor never wrote one, and a null
     // property binding renders the literal string "null" — fall back to
     // descriptive text (real alt/SEO value, and a name for the thumb buttons).
-    photos: dto.photos.map((p) => ({ ...p, alt: p.alt || `${dto.name} – ${dto.city}` })),
+    photos: dto.photos.map((p) => ({ ...p, alt: p.alt || `${dto.name} – ${city}` })),
   };
 }

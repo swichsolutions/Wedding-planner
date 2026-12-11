@@ -218,6 +218,38 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     and in the call button's spoken name. A number `phone.ts` does not reshape is never hidden.
   - A label on a photo („რეალური ქორწილი", which a business ticks per photo in its dashboard,
     and the photo counter) is a small dark rectangle, never a pill or green: it can't be clicked.
+- **The profile's arrow (Beka, 2026-12-11):** the arrow above a profile's photos goes back when
+  the visitor came from a page of this site: a button, „უკან", which returns to that page as it
+  was left (its filters, the place in the list). He had opened a profile from a list, pressed the
+  arrow and landed on the category's city page. With nothing of ours behind (a search result, a
+  shared link) it is the link it always was („საქორწილო დარბაზები თბილისში" → `/darbazi/tbilisi`),
+  and that is what the server draws, so search engines still find the city page from every profile.
+  - `core/page-behind.service.ts` (`PageBehind.canReturn`, `.back()`): every entry of the tab's
+    history carries a note of the page behind it (in its state, `wpBehind`), which survives back,
+    forward and reload. App starts the service. It never leads back into a step of an account
+    (`/signup`, `/login`, …): after one of those the arrow is the link. Another page that wants
+    a back arrow uses this, not a link that guesses where the visitor came from.
+  - A business types its city itself. One typed in Latin ("Tbilisi") is shown in Georgian where
+    we know the town (`cityKa` in `core/city-name.ts`, applied once, in `VendorService`); a town
+    we don't know keeps its Latin letters and takes „-ში" after a hyphen. The town list follows
+    `CatalogRules.CityRegions` in the API.
+  - **A saved edit shows to the first visitor after it (Beka, the same day).** The Worker keeps a
+    rendered page for up to a day, and the first visitor after an edit used to get the page as
+    it was („ფლორისტები Tbilisiში" was a copy from before that florist's city was corrected).
+    Now the API keeps a list of the pages whose data changed (`Search/PageChanges.cs`,
+    `GET /api/changes`), the Worker asks for it before it serves a stored copy (`changeMarks`
+    in `server.edge.ts`: one question per 5 s, 1 s to answer), and a copy older than its page's
+    last change is rendered again while the visitor waits.
+    - The list is fed by `IndexNowQueue`: whatever writes something a public page shows calls
+      `_indexNow.Vendor / Content / Paths` after it is saved, or that page stays as it was
+      until its copy ages out. A page a business has left (an old city, a category unticked
+      under „ასევე სთავაზობს") is named by hand there, as `UpdateMe` and `DeleteVendor` do.
+    - The list lives in the API's memory, for ONE API instance: after a restart every page is
+      rendered once more on its next visit, and two instances would give different answers
+      and no stored copy would be served at all. While the API does not answer, pages are
+      served by age as before (5 minutes fresh, then the old copy and a new render behind it).
+    - Still worth checking before looking for a bug in a wrong word on a live page: compare the
+      page with the API's answer and read `x-edge-cache` (HIT / STALE / MISS).
 - **Catalog filters (2026-12-10):** the filters are one row of chips, not a box of the browser's
   grey dropdowns. Each is `components/filter-chip` (`app-filter-chip`): it says the filter's
   name until something is chosen, then the value (with the name before it where the value says

@@ -22,7 +22,7 @@ import { VendorCard } from '../../components/vendor-card/vendor-card';
 import { VendorService, Pairing } from '../../core/vendor.service';
 import { Vendor } from '../../core/vendor.models';
 import { CATEGORIES, categoryKey, cityName } from '../../core/catalog';
-import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
+import { cityDisplayEn, cityLocativeKa, isGeorgian } from '../../core/city-name';
 import { formatGel } from '../../core/money';
 import { breadcrumbList, catalogTrail, faqPage, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 
@@ -128,9 +128,11 @@ export class CategoryCity implements OnDestroy {
     return categoryKey(this.categorySlug()).replace('category.', 'categoryPlural.');
   }
 
-  /** Georgian city display name — from the data itself, catalog as fallback. */
+  /** Georgian city display name — from the data itself, catalog as fallback. A name in Georgian
+   *  letters first: one business may have typed a town we don't know in Latin. */
   private cityKa(): string {
-    return this.vendors()[0]?.city || cityName(this.citySlug());
+    const names = this.vendors().map((v) => v.city).filter((name) => name.trim());
+    return names.find(isGeorgian) ?? names[0] ?? cityName(this.citySlug());
   }
 
   /** A landing page's name: "<category, plural> in <city>". Also the tooltip of a link to it. */

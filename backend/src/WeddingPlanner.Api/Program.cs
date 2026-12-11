@@ -104,6 +104,8 @@ builder.Services.AddMemoryCache();
 
 // ---- IndexNow: tells Bing & co. which public pages changed (on only for an https Site:PublicOrigin) ----
 builder.Services.AddHttpClient(nameof(WeddingPlanner.Api.Search.IndexNowWorker), c => c.Timeout = TimeSpan.FromSeconds(20));
+// (and the site's Worker which stored copies of its pages are out of date: PageChanges, GET /api/changes)
+builder.Services.AddSingleton<WeddingPlanner.Api.Search.PageChanges>();
 builder.Services.AddSingleton<WeddingPlanner.Api.Search.IndexNowQueue>();
 builder.Services.AddHostedService<WeddingPlanner.Api.Search.IndexNowWorker>();
 

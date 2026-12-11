@@ -198,7 +198,8 @@ public class AdminController : ControllerBase
         var images = v.Photos.Select(p => p.StorageId).Append(v.FloorPlanStorageId).Where(s => s is not null).ToList();
         // worked out now: after the delete there is no row left to find the addresses from
         var listedAt = v.IsApproved && v.City != "" && v.CitySlug != ""
-            ? IndexNowPaths.ForVendor(v.Category.Slug, v.Category.GroupKey, v.CitySlug, v.Slug).ToList()
+            ? IndexNowPaths.ForVendor(v.Category.Slug, v.Category.GroupKey, v.CitySlug, v.Slug)
+                .Concat(IndexNowPaths.ForAlsoOffered(v.AlsoOffers, v.CitySlug)).ToList()
             : null;
 
         await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
@@ -249,6 +250,7 @@ public class AdminController : ControllerBase
         if (v is null) return NotFound();
         v.IsFeatured = !v.IsFeatured;
         await _db.SaveChangesAsync();
+        if (v.IsApproved) _indexNow.Vendor(v.Id); // its place in the lists changed: their stored copies are out of date
         return Ok(new { v.Id, v.IsFeatured });
     }
 }

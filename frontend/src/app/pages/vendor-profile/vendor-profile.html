@@ -36,7 +36,11 @@
 
   <article class="profile">
     <div class="container">
-      <a class="profile__back" [routerLink]="backLink()" [attr.title]="backLabel()">{{ backLabel() }}</a>
+      @if (canReturn()) {
+        <button type="button" class="profile__back" (click)="goBack()">{{ 'profile.back' | translate }}</button>
+      } @else {
+        <a class="profile__back" [routerLink]="backLink()" [attr.title]="backLabel()">{{ backLabel() }}</a>
+      }
 
       <div class="profile__layout">
         <!-- ---------- gallery ---------- -->
