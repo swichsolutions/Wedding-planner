@@ -10,6 +10,7 @@ import { ConfirmService } from '../../core/confirm.service';
 import { CoupleProfile, CoupleService, PlanInviteCreated } from '../../core/couple.service';
 import { formatDate } from '../../core/dates';
 import { ToastService } from '../../core/toast.service';
+import { SavePulse } from '../../core/save-pulse.directive';
 import { LanguageService } from '../../i18n/language.service';
 import { PlanDetailsFields, patchPlanDetails, planDetailsForm, toPlanDetails } from './plan-details-fields';
 
@@ -20,7 +21,7 @@ import { PlanDetailsFields, patchPlanDetails, planDetailsForm, toPlanDetails } f
  */
 @Component({
   selector: 'app-plan-settings',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, PlanDetailsFields],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, PlanDetailsFields, SavePulse],
   templateUrl: './plan-settings.html',
   styleUrl: './plan-settings.scss',
   host: { class: 'theme-brand' },

@@ -15,9 +15,9 @@
       <h2 id="st-details" class="st-h2">{{ 'plan.detailsTitle' | translate }}</h2>
       <app-plan-details-fields [form]="form" [iAmPartner]="!!plan()?.iAmPartner" idPrefix="st" />
       <div class="st-actions">
-        <button type="submit" class="btn btn--primary" [disabled]="saving() || !plan()">{{ 'plan.save' | translate }}</button>
+        <button type="submit" class="btn btn--primary" [disabled]="saving() || !plan()" [appSavePulse]="saved()">{{ 'plan.save' | translate }}</button>
         @if (saved()) {
-          <span class="st-saved" role="status">{{ 'plan.saved' | translate }}</span>
+          <span class="st-saved saved-note" role="status">{{ 'plan.saved' | translate }}</span>
         }
       </div>
       <p class="st-hint">{{ 'plan.budgetElsewhere' | translate }} <a routerLink="/budget">{{ 'plan.budgetLink' | translate }}</a></p>

@@ -93,13 +93,13 @@
           </div>
 
           @if (success()) {
-            <p class="account__success" role="status">{{ 'account.pwSaved' | translate }}</p>
+            <p class="account__success saved-note" role="status">{{ 'account.pwSaved' | translate }}</p>
           }
           @if (saveError()) {
             <p class="auth__error" role="alert">{{ 'account.saveError' | translate }}</p>
           }
 
-          <button class="btn btn--primary" type="submit" [disabled]="saving()">
+          <button class="btn btn--primary" type="submit" [disabled]="saving()" [appSavePulse]="success()">
             {{ (account()?.hasPassword ? 'account.changePwCta' : 'account.setPwCta') | translate }}
           </button>
         </form>

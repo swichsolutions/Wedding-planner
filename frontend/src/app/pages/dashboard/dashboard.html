@@ -479,9 +479,9 @@
                 </fieldset>
 
                 <div class="dash__save-row">
-                  <button class="btn btn--primary" type="submit" [disabled]="saving()">{{ 'dash.save' | translate }}</button>
+                  <button class="btn btn--primary" type="submit" [disabled]="saving()" [appSavePulse]="saved()">{{ 'dash.save' | translate }}</button>
                   @if (saved()) {
-                    <span class="dash__saved" role="status">{{ 'dash.saved' | translate }}</span>
+                    <span class="dash__saved saved-note" role="status">{{ 'dash.saved' | translate }}</span>
                   }
                 </div>
               </form>
@@ -592,9 +592,9 @@
                 <button type="button" class="btn btn--ghost" (click)="addVideo()">{{ 'dash.videoAdd' | translate }}</button>
               }
               <div class="dash__save-row">
-                <button class="btn btn--primary" type="submit" [disabled]="videosSaving()">{{ 'dash.save' | translate }}</button>
+                <button class="btn btn--primary" type="submit" [disabled]="videosSaving()" [appSavePulse]="videosSaved()">{{ 'dash.save' | translate }}</button>
                 @if (videosSaved()) {
-                  <span class="dash__saved" role="status">{{ 'dash.saved' | translate }}</span>
+                  <span class="dash__saved saved-note" role="status">{{ 'dash.saved' | translate }}</span>
                 }
               </div>
             </form>

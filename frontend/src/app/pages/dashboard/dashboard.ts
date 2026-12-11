@@ -57,6 +57,7 @@ import { formatDate } from '../../core/dates';
 import { SiteBadge } from './site-badge/site-badge';
 import { SlideIndicator } from '../../core/slide-indicator.directive';
 import { CountUp } from '../../core/count-up.directive';
+import { SavePulse } from '../../core/save-pulse.directive';
 
 type DashSection = 'overview' | 'profile' | 'photos' | 'messages';
 
@@ -65,7 +66,7 @@ const MAX_VENDOR_PHOTOS = 20;
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder, SlideIndicator, CountUp],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CdkDropList, CdkDrag, CdkDragHandle, SiteBadge, EmailReminder, SlideIndicator, CountUp, SavePulse],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   host: { class: 'theme-brand' },

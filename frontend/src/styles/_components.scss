@@ -50,6 +50,71 @@
   }
 }
 
+// ---- A save that went through (2026-12-11, the reel's "pulse to confirm") ----
+// `core/save-pulse.directive.ts` puts .save-pulse on a save button for the one save that went
+// through: a ring leaves the button's edge and fades. It is an outline because the press moves
+// `scale` and the focus ring is a box-shadow; both carry on untouched (pressed again while the
+// ring is out, the ring shrinks with the button).
+// It spreads on --ease-out and fades on ease-in, so it is still seen while it travels (on one
+// curve it was gone in 150 ms).
+.save-pulse {
+  animation:
+    save-pulse 700ms var(--ease-out),
+    save-pulse-fade 700ms ease-in;
+}
+
+@keyframes save-pulse {
+  from {
+    outline-style: solid;
+    outline-width: 2px;
+    outline-offset: 0;
+  }
+  to {
+    outline-style: solid;
+    outline-width: 1px;
+    outline-offset: 10px;
+  }
+}
+
+@keyframes save-pulse-fade {
+  from {
+    outline-color: color-mix(in srgb, var(--color-action) 60%, transparent);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+
+// The note a save leaves beside its button („შენახულია"): a tick before the words. The tick
+// draws itself, left to right, only beside a button that is pulsing: a note that comes back
+// with its tab is already drawn. Button and note must share a parent for that.
+.saved-note::before {
+  content: '';
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: 0.35em;
+  vertical-align: -0.22em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6l3.2 3.1L13 4.6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6l3.2 3.1L13 4.6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+:has(> .save-pulse) > .saved-note::before {
+  animation: tick-draw 320ms var(--ease-in-out) 60ms backwards;
+}
+
+@keyframes tick-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 // ---- Phones: toasts above a profile's contact bar (2026-12-10) ----
 // The bar (pages/vendor-profile, .cbar: 73px and the phone's safe area) holds the bottom of the
 // screen, where toasts appear too. While it is there they come up above it, not over its buttons.

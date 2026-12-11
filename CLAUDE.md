@@ -190,6 +190,18 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     when the page's photo is not loaded or not on the screen, it opens and closes at once.
     From the same reel, kept for a later place at Beka's word: icons that melt into each
     other (copy → ✓) instead of a hard swap.
+  - A save that went through is seen on its button (2026-12-11, the same reel's "pulse to
+    confirm"). Beka asked first whether it would fight the press: it does not, the press moves
+    `scale` and the ring is an outline (the focus ring, a box-shadow, is untouched too).
+    `[appSavePulse]="saved()"` (`core/save-pulse.directive.ts`) on the save button: when the
+    save comes back, a ring leaves the button's edge (700 ms; it spreads on `--ease-out` and
+    fades on ease-in, because on one curve it was gone in 150 ms) and the „შენახულია" note
+    draws its tick (`.saved-note`; it must share a parent with the button). Only for the save
+    that just went through: not for a note that comes back with its tab, never after a failure
+    (that has the shake). On the dashboard's two save buttons, the plan's settings and the
+    password on `/account`. A new save button with a "saved" note beside it takes both; a save
+    that a toast confirms does not. A ticked task does not pulse: under the list's default
+    filter („დარჩენილი") the task leaves the list the moment it is ticked.
   Skipped on purpose (desktop-only or wrong for a calm site): buttons leaning to the mouse, a
   light following the mouse, labels that appear on hover. Next groups, not built: undo in the
   toast, steps sliding by direction, rows that move when their order changes.

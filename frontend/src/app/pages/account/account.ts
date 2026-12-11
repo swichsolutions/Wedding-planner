@@ -11,6 +11,7 @@ import { EmailReminder } from '../../components/email-reminder/email-reminder';
 
 import { AccountInfo, AccountService } from '../../core/account.service';
 import { AuthService } from '../../core/auth.service';
+import { SavePulse } from '../../core/save-pulse.directive';
 import {
   focusFirstInvalid,
   passwordChecks,
@@ -25,7 +26,7 @@ import {
  */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, EmailReminder],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, EmailReminder, SavePulse],
   templateUrl: './account.html',
   styleUrl: './account.scss',
   host: { class: 'theme-brand' },
