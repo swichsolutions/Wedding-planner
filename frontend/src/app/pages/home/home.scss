@@ -532,8 +532,13 @@
 // `html.js` is set by one line of script in index.html: without JavaScript nothing could
 // run the stage, so the page stays stacked. ScrollStage uses the same query for .is-staged,
 // which scripts read (the header, the hero's scroll arrow) and no rule here does.
+// `html.no-pin` is set by ScrollStage where the browser cannot hold a pinned screen
+// (2026-12-10: on one visitor's computer the stage and the header rode up with the first
+// scroll and the empty runway showed white under the car photo; a rule from outside the
+// site that makes <html> and <body> clip their overflow does exactly that). There the page
+// stays stacked too.
 @media (min-width: 1024px) and (min-height: 600px) {
-  :host-context(html.js) .intro {
+  :host-context(html.js:not(.no-pin)) .intro {
     height: calc(100dvh + var(--hold)); // the runway: the screen stays pinned for --hold
 
     .intro__stage {
