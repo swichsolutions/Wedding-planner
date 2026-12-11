@@ -175,6 +175,18 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     cursor returns to the password with its text selected. The same movement lives twice (the
     `refuse` keyframes in `_components.scss` and `REFUSE` in `forms.ts`): change them together.
   - Rows used often move in under 300 ms: `--dur-slide` is 260 ms (340 at first).
+  - A profile's full-screen photo opens out of the photo that was tapped and closes back into
+    it (2026-12-11, third reel: "expand the same element"). `core/photo-flight.ts` draws the
+    opened picture over the page's photo and lets it come home (and the other way on closing);
+    the page's photo is hidden while its copy is in the air. The dark and the buttons come and
+    go in `vendor-profile.scss` on the tokens the flight reads (`--dur-slow` in, `--dur-base`
+    out, `--ease-out`). The view shows the page's own 1600px copy first and the stored file
+    once it has loaded (`lightboxSrc`): the copy is there at once, so it is what flies, and
+    the view no longer opens on a black screen. It works because both places show the whole
+    photo; a cropped photo (a card) cannot fly this way as it is. With "reduce motion", or
+    when the page's photo is not loaded or not on the screen, it opens and closes at once.
+    From the same reel, kept for a later place at Beka's word: icons that melt into each
+    other (copy → ✓) instead of a hard swap.
   Skipped on purpose (desktop-only or wrong for a calm site): buttons leaning to the mouse, a
   light following the mouse, labels that appear on hover. Next groups, not built: undo in the
   toast, steps sliding by direction, rows that move when their order changes.

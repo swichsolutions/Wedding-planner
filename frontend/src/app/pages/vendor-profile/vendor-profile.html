@@ -481,13 +481,14 @@
 
   <!-- ---------- fullscreen lightbox ---------- -->
   @if (lightboxOpen()) {
-    <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="v.name"
-      (click)="closeLightbox()" (keydown)="onOverlayKeydown($event)">
+    <div class="lightbox" [class.is-closing]="lightboxClosing()" role="dialog" aria-modal="true"
+      [attr.aria-label]="v.name" (click)="closeLightbox()" (keydown)="onOverlayKeydown($event)">
       <!-- the same kind of row as on the page, one photo per screen width -->
       <div class="lightbox__track" appScrollSettled (scrollSettled)="onRowSettled($event)">
         @for (p of v.photos; track p.url; let i = $index) {
           <div class="lightbox__slide">
-            <img class="lightbox__img" [src]="p.url" [alt]="p.alt" [attr.loading]="loadingFor(i, 1)"
+            <!-- the page's copy first, the stored file when it has come (lightboxSrc) -->
+            <img class="lightbox__img" [src]="lightboxSrc(p.url)" [alt]="p.alt" [attr.loading]="loadingFor(i, 1)"
               (click)="$event.stopPropagation()" />
           </div>
         }

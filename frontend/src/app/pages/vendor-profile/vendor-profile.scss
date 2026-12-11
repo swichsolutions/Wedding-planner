@@ -1009,11 +1009,44 @@
 }
 
 // ---- fullscreen lightbox ----
+// It opens out of the photo that was tapped and closes back into it (2026-12-11). The photo is
+// moved from vendor-profile.ts (core/photo-flight.ts), with these same two lengths; here the
+// dark behind it and the buttons come and go with it.
 .lightbox {
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
   background: rgba(0, 0, 0, 0.92);
+  animation: lightbox-dark var(--dur-slow) var(--ease-out) backwards;
+
+  // on its way back into the page (.is-closing is there for the length of the flight)
+  &.is-closing {
+    animation: lightbox-clear var(--dur-base) var(--ease-out) forwards;
+  }
+}
+
+@keyframes lightbox-dark {
+  from { background-color: rgba(0, 0, 0, 0); }
+}
+
+@keyframes lightbox-clear {
+  to { background-color: rgba(0, 0, 0, 0); }
+}
+
+// the buttons and the counter: in a moment after the photo, gone as soon as it leaves
+.lightbox__close,
+.lightbox__nav,
+.lightbox__counter {
+  animation: lightbox-ui var(--dur-slow) var(--ease-out) backwards;
+  transition: opacity var(--dur-fast) var(--ease-out);
+
+  .lightbox.is-closing & {
+    opacity: 0;
+  }
+}
+
+@keyframes lightbox-ui {
+  from { opacity: 0; }
 }
 
 // One photo per screen width, dragged by the finger like the page's row; the gap between two

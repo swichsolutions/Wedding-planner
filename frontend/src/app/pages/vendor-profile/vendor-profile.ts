@@ -45,6 +45,7 @@ import { ToastService } from '../../core/toast.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.service';
 import { blurredImage, sizedImage } from '../../core/images';
+import { Box, FlightTiming, flyFrom, flyTo, onScreen, photoBox } from '../../core/photo-flight';
 import { ScrollSettled } from '../../core/scroll-settled.directive';
 import { formatGel } from '../../core/money';
 import { phoneHref, phoneMasked, phoneText } from '../../core/phone';
@@ -133,6 +134,11 @@ export class VendorProfile implements OnDestroy {
   private readonly retry$ = new Subject<LoadParams>();
   protected readonly activePhoto = signal(0);
   protected readonly lightboxOpen = signal(false);
+  /** The full-screen photo is on its way back into the page: still drawn, and takes no orders. */
+  protected readonly lightboxClosing = signal(false);
+  /** Stored files the full-screen view has finished loading (see lightboxSrc). */
+  private readonly sharp = signal<ReadonlySet<string>>(new Set());
+  private readonly sharpAsked = new Set<string>();
   protected readonly contactOpen = signal(false);
   /** The number on the call button, in groups, and the link that dials it. */
   protected readonly phoneText = phoneText;
@@ -303,6 +309,15 @@ export class VendorProfile implements OnDestroy {
         const lb = this.row('.lightbox__track');
         if (lb && this.rowShows.has(lb)) this.moveRow(lb, i, smooth);
       });
+    });
+
+    // The full-screen view asks for the stored file of the photo shown and of its neighbours;
+    // until one has come, lightboxSrc shows the copy the page already has.
+    effect(() => {
+      const v = this.vendor();
+      const i = this.activePhoto();
+      if (!this.isBrowser || !v || !this.lightboxOpen()) return;
+      for (const p of [v.photos[i], v.photos[i + 1], v.photos[i - 1]]) if (p) this.sharpen(p.url);
     });
 
     // Move focus into the contact dialog when it opens (a11y focus management).
@@ -542,11 +557,92 @@ export class VendorProfile implements OnDestroy {
 
   private lightboxTrigger: HTMLElement | null = null;
 
+  // ---- the full-screen view opens out of the photo and closes back into it (2026-12-11) ----
+  // core/photo-flight.ts moves the photo; the dark behind it comes and goes in the styles. With
+  // "reduce motion", or when the page's photo can't be found on the screen, it opens and closes
+  // at once, as it always did.
+  /** The flight under way, if any. */
+  private flight: Animation | null = null;
+  /** The page's photo, hidden while its full-screen copy is in the air: it is one photo, not two. */
+  private flownFrom: HTMLImageElement | null = null;
+
+  /**
+   * What the full-screen view shows for a photo: the stored file once the browser has it, and
+   * until then the copy the page already shows. That copy is there at once, so the view never
+   * opens on an empty black screen, and it is what grows out of the page. The two have the same
+   * shape, and the view is never wider than the copy (1400px against 1600), so the photo does
+   * not move when the stored file takes over.
+   */
+  protected lightboxSrc(url: string): string {
+    return this.sharp().has(url) ? url : this.sized(url, 1600);
+  }
+
+  private sharpen(url: string): void {
+    if (this.sharpAsked.has(url) || this.sized(url, 1600) === url) return;
+    this.sharpAsked.add(url);
+    const file = new Image();
+    file.src = url;
+    // decode(): loaded and ready to draw, so the swap never shows a gap. A file that fails
+    // leaves the page's copy in place.
+    const ready = typeof file.decode === 'function'
+      ? file.decode()
+      : new Promise<void>((ok, no) => {
+          file.onload = () => ok();
+          file.onerror = no;
+        });
+    ready.then(
+      () => this.sharp.update((had) => new Set(had).add(url)),
+      () => {},
+    );
+  }
+
+  private reducedMotion(): boolean {
+    return !!this.doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** A flight's length and curve, from the same tokens the styles use for the dark behind it. */
+  private flightTiming(duration: string): FlightTiming {
+    const style = this.doc.defaultView!.getComputedStyle(this.host.nativeElement);
+    return {
+      duration: parseFloat(style.getPropertyValue(duration)) || 300,
+      easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
+    };
+  }
+
+  /** The page's own photo i, and where on the screen it shows. */
+  private pagePhoto(i: number): { img: HTMLImageElement; box: Box } | null {
+    const img = this.row('.gallery__track')?.children[i]?.querySelector(
+      'img:not(.gallery__backdrop)',
+    ) as HTMLImageElement | null;
+    const box = img ? photoBox(img) : null;
+    return img && box ? { img, box } : null;
+  }
+
+  private lightboxPhoto(i: number): HTMLImageElement | null {
+    return (this.row('.lightbox__track')?.children[i]?.querySelector('img') ?? null) as HTMLImageElement | null;
+  }
+
+  private takeFlight(flight: Animation, from: HTMLImageElement): void {
+    this.landFlight();
+    this.flight = flight;
+    this.flownFrom = from;
+    from.style.visibility = 'hidden';
+  }
+
+  private landFlight(): void {
+    if (this.flownFrom) this.flownFrom.style.visibility = '';
+    this.flownFrom = null;
+    this.flight = null;
+  }
+
   protected openLightbox(): void {
-    if (this.photoCount() === 0) return;
+    if (this.photoCount() === 0 || this.lightboxOpen()) return;
     this.lightboxTrigger = this.doc.activeElement as HTMLElement | null;
+    // Lock the page first: where its scrollbar goes away the page moves a little, and the
+    // photo is measured where it then is.
+    this.doc.body.style.overflow = 'hidden';
+    const from = this.isBrowser && !this.reducedMotion() ? this.pagePhoto(this.activePhoto()) : null;
     this.lightboxOpen.set(true);
-    this.doc.body.style.overflow = 'hidden'; // lock background scroll
     if (this.isBrowser) {
       // The full-screen row is new: put it on the photo before it is first drawn, so it never
       // shows the first photo for a moment and jumps.
@@ -557,6 +653,16 @@ export class VendorProfile implements OnDestroy {
           const i = this.activePhoto();
           lb.scrollLeft = i * this.rowStep(lb);
           this.rowShows.set(lb, i);
+          // ...and, before it is first drawn, over the page's photo: it grows from there.
+          const img = this.lightboxPhoto(i);
+          const own = img ? photoBox(img) : null;
+          const flight = img && own && from ? flyFrom(img, own, from.box, this.flightTiming('--dur-slow')) : null;
+          if (!flight || !from) return;
+          this.takeFlight(flight, from.img);
+          const landed = () => {
+            if (this.flight === flight) this.landFlight();
+          };
+          flight.finished.then(landed, landed);
         },
         { injector: this.injector },
       );
@@ -568,7 +674,47 @@ export class VendorProfile implements OnDestroy {
   }
 
   protected closeLightbox(): void {
+    if (!this.lightboxOpen() || this.lightboxClosing()) return;
+    const back = this.isBrowser && !this.reducedMotion() ? this.flyBack() : null;
+    if (!back) {
+      this.endLightbox();
+      return;
+    }
+    this.lightboxClosing.set(true);
+    const end = () => this.endLightbox();
+    back.finished.then(end, end);
+  }
+
+  /** Sends the photo shown back to its place on the page. Null when there is no such place. */
+  private flyBack(): Animation | null {
+    // closed while it was still opening: it turns round where it is
+    if (this.flight?.playState === 'running') {
+      this.flight.reverse();
+      return this.flight;
+    }
+    const i = this.activePhoto();
+    const img = this.lightboxPhoto(i);
+    const own = img ? photoBox(img) : null;
+    const gallery = this.row('.gallery__track');
+    const view = this.doc.defaultView;
+    if (!img || !own || !gallery || !view) return null;
+    // Let the page go first, so its scrollbar is back and the photo is where it will stay.
+    this.doc.body.style.overflow = '';
+    // The page's row follows the full-screen view and may still be sliding: put it there now,
+    // behind the dark, and aim at the photo's resting place.
+    gallery.scrollTo({ left: i * this.rowStep(gallery), behavior: 'instant' });
+    const to = this.pagePhoto(i);
+    if (!to || !onScreen(to.box, view.innerWidth, view.innerHeight)) return null;
+    const flight = flyTo(img, own, to.box, this.flightTiming('--dur-base'));
+    if (flight) this.takeFlight(flight, to.img);
+    return flight;
+  }
+
+  private endLightbox(): void {
+    // The page's photo shows again before its copy is taken away: no frame without either.
+    this.landFlight();
     this.lightboxOpen.set(false);
+    this.lightboxClosing.set(false);
     this.doc.body.style.overflow = '';
     this.lightboxTrigger?.focus(); // back to the zoom button that opened it (a11y)
     this.lightboxTrigger = null;
@@ -587,7 +733,7 @@ export class VendorProfile implements OnDestroy {
       if (event.key === 'Escape' && !signInOnTop) this.closeContact();
       return;
     }
-    if (!this.lightboxOpen()) return;
+    if (!this.lightboxOpen() || this.lightboxClosing()) return;
     if (event.key === 'Escape') this.closeLightbox();
     else if (event.key === 'ArrowLeft') this.prev();
     else if (event.key === 'ArrowRight') this.next();
