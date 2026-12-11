@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { CATEGORIES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES } from './catalog';
+import { CATEGORIES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES, categoryKey, offerKey } from './catalog';
 
 /**
  * The API keeps its own copy of the category list (CategoryCatalog.cs, synced into the database
@@ -73,6 +73,22 @@ describe('the API’s other per-group lists', () => {
     const code = backend('WeddingPlanner.Api/CatalogRules.cs');
     const types = code.match(/VenueTypes = \{([^}]*)\}/)?.[1].match(/"[A-Za-z]+"/g)?.map((v: string) => v.slice(1, -1));
     expect(types).toEqual(VENUE_TYPES);
+  });
+
+  // A venue's „კვება და ქეითერინგი" is a line on its profile (Beka, 2026-12-11): the catering page
+  // lists caterers alone, while any other offer still lists the business under that category.
+  it('keep a venue that offers catering off the catering page, and no other offer', () => {
+    const rules = backend('WeddingPlanner.Api/CatalogRules.cs');
+    const profileOnly = rules.match(/ProfileOnlyOffers = \{([^}]*)\}/)?.[1].match(/"[a-z-]+"/g)?.map((v: string) => v.slice(1, -1));
+    expect(profileOnly).toEqual(['keiteringi']);
+    expect(offerKey('keiteringi')).not.toBe(categoryKey('keiteringi')); // the one offer with a name of its own
+
+    const list = backend('WeddingPlanner.Api/Controllers/VendorsController.cs').replace(/\s+/g, ' ');
+    expect(list).toContain(
+      'query = CatalogRules.ProfileOnlyOffers.Contains(category) ' +
+        '? query.Where(v => v.Category.Slug == category) ' +
+        ': query.Where(v => v.Category.Slug == category || v.AlsoOffers.Contains(category));',
+    );
   });
 
   it('give every group the same filter features as the site (CatalogRules.cs)', () => {

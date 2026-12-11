@@ -291,13 +291,20 @@
                     </div>
                   }
 
-                  @if (sameGroupCategories().length) {
+                  @if (sameGroupCategories().length || groupServices().length) {
                     <div class="dash__checks" role="group" aria-labelledby="d-also-l">
                       <span id="d-also-l" class="dash__checks-label">{{ 'dash.alsoOffers' | translate }}</span>
                       @for (c of sameGroupCategories(); track c.slug) {
                         <label class="dash__check">
                           <input type="checkbox" [checked]="alsoOffers().includes(c.slug)" (change)="toggleIn('alsoOffers', c.slug)" />
-                          {{ c.key | translate }}
+                          {{ offerKey(c.slug) | translate }}
+                        </label>
+                      }
+                      <!-- a venue's services: not categories, so they are kept with its features -->
+                      @for (f of groupServices(); track f) {
+                        <label class="dash__check">
+                          <input type="checkbox" [checked]="chosenFeatures().includes(f)" (change)="toggleIn('chosenFeatures', f)" />
+                          {{ 'catalog.features.' + f | translate }}
                         </label>
                       }
                     </div>

@@ -30,9 +30,12 @@ import {
   VENUE_TYPES,
   categoriesIn,
   defaultUnit,
+  extrasIn,
   groupOf,
+  offerKey,
   packageOwnUnit,
   packageUnitOptions,
+  servicesAmong,
   stylesFor,
 } from '../../core/catalog';
 
@@ -212,9 +215,20 @@ export class Dashboard {
     const g = this.group();
     return g ? stylesFor(g) : [];
   });
+  /** A category as an "also offer" tick box names itself (a venue's catering is „კვება და ქეითერინგი"). */
+  protected readonly offerKey = offerKey;
+  /**
+   * A venue's services (staff, lighting, sound, a coordinator): ticked beside the categories it
+   * also offers, kept with its features (`chosenFeatures`).
+   */
+  protected readonly groupServices = computed(() => {
+    const g = this.group();
+    return g ? servicesAmong(FEATURES[g]) : [];
+  });
+  /** The features left for „დამატებით". */
   protected readonly groupFeatures = computed(() => {
     const g = this.group();
-    return g ? FEATURES[g] : [];
+    return g ? extrasIn(g) : [];
   });
   protected readonly defaultUnit = computed(() => defaultUnit(this.group() ?? undefined));
   /**

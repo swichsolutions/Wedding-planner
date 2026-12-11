@@ -126,6 +126,45 @@ describe('Dashboard: a package’s price unit, in the admin editor', () => {
     expect(put.request.body.packages.map((p: VendorPackageEdit) => p.priceUnit)).toEqual([null]);
   });
 
+  // „ასევე სთავაზობ" (2026-12-11): catering is asked as food and catering, and a venue's four
+  // services are ticked beside it, though they are saved with its features.
+  const ticks = (labelId: string) =>
+    [...el().querySelectorAll<HTMLLabelElement>(`[aria-labelledby="${labelId}"] label.dash__check`)];
+  const names = (labelId: string) => ticks(labelId).map((l) => l.textContent!.trim());
+
+  it('asks a venue what it also offers: the group’s other categories, then its services', async () => {
+    await open(venue([]));
+    expect(names('d-also-l')).toEqual([
+      'catalog.offers.catering', 'category.civilVenue',
+      'catalog.features.staff', 'catalog.features.lighting', 'catalog.features.sound', 'catalog.features.coordinator',
+    ]);
+    expect(names('d-feat-l')).toEqual(['catalog.features.accommodation', 'catalog.features.parking']);
+  });
+
+  it('shows the services a venue saved as ticked', async () => {
+    await open({ ...venue([]), alsoOffers: ['keiteringi'], features: ['parking', 'sound'] });
+    const on = (labelId: string) =>
+      ticks(labelId).filter((l) => l.querySelector('input')!.checked).map((l) => l.textContent!.trim());
+    expect(on('d-also-l')).toEqual(['catalog.offers.catering', 'catalog.features.sound']);
+    expect(on('d-feat-l')).toEqual(['catalog.features.parking']);
+  });
+
+  it('saves a ticked service with the venue’s features, and catering as the category it is', async () => {
+    await open({ ...venue([]), features: ['parking'] });
+    const tick = (name: string) => {
+      const box = ticks('d-also-l').find((l) => l.textContent!.trim() === name)!.querySelector('input')!;
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    };
+    tick('catalog.features.staff');
+    tick('catalog.offers.catering');
+    await fixture.whenStable();
+    el().querySelector<HTMLFormElement>('form.dash__form')!.dispatchEvent(new Event('submit'));
+    const put = httpMock.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/api/admin/vendors/2'));
+    expect(put.request.body.features).toEqual(['parking', 'staff']);
+    expect(put.request.body.alsoOffers).toEqual(['keiteringi']);
+  });
+
   // A website field beside Facebook's (2026-12-05).
   it('shows the saved website in its field', async () => {
     await open({ ...venue([]), website: 'studio.ge' });

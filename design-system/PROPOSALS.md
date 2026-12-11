@@ -64,7 +64,9 @@ better as `keiteringi` than the helper's `qeiteringi`.
 
 **Vendors that do two things** (a photographer who also films, a decorator who does flowers): one
 main sub-type, plus "also offers" any other sub-types in the same group. They then show up under
-both, and the photo/video filter's "both" option works.
+both, and the photo/video filter's "both" option works. One exception (2026-12-11): a venue's
+catering, shown as „კვება და ქეითერინგი", is a line on its profile only; the catering page lists
+caterers alone.
 
 **Check:** missing or unneeded sub-types; the Georgian names; whether wineries (მარანი) deserve
 their own sub-type instead of being a venue type (P2).

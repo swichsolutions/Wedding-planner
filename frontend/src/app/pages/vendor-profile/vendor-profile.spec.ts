@@ -125,3 +125,72 @@ describe('VendorProfile: what the business wrote: its website and description', 
     httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/vendors/7/track-contact'));
   });
 });
+
+// „ასევე სთავაზობს" (2026-12-11): a venue's catering reads as food and catering there, and its
+// services (staff, lighting, sound, a coordinator) are listed in that row, not under „დამატებით".
+describe('VendorProfile: what a business also offers', () => {
+  let fixture: ComponentFixture<VendorProfile>;
+  let httpMock: HttpTestingController;
+  const el = () => fixture.nativeElement as HTMLElement;
+  /** What a row of the details block lists (label keys: the test has no translations). */
+  const listed = (label: string): string[] | null => {
+    const row = [...el().querySelectorAll('.facts__row')].find((r) => r.querySelector('dt')?.textContent?.trim() === label);
+    return row ? row.querySelector('dd')!.textContent!.split(',').map((s) => s.trim()) : null;
+  };
+
+  async function open(over: Partial<Vendor>): Promise<void> {
+    const route = convertToParamMap({ category: 'darbazi', city: 'tbilisi', slug: 'test-hall-7' });
+    TestBed.configureTestingModule({
+      imports: [VendorProfile],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(route), snapshot: { paramMap: route }, queryParamMap: of(convertToParamMap({})) },
+        },
+      ],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VendorProfile);
+    await fixture.whenStable();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/vendors/darbazi/tbilisi/test-hall-7'))
+      .flush(business({ slug: 'test-hall-7', categorySlug: 'darbazi', group: 'venues', priceUnit: 'guest', ...over }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  afterEach(() => httpMock.match(() => true));
+
+  it('lists a venue’s catering as food and catering, then its services in their own order', async () => {
+    await open({ alsoOffers: ['keiteringi'], features: ['parking', 'sound', 'staff'] });
+    expect(listed('profile.alsoOffers')).toEqual(['catalog.offers.catering', 'catalog.features.staff', 'catalog.features.sound']);
+  });
+
+  it('keeps parking and rooms under the extras, without the services', async () => {
+    await open({ alsoOffers: ['keiteringi'], features: ['parking', 'sound', 'accommodation'] });
+    expect(listed('profile.extras')).toEqual(['catalog.features.parking', 'catalog.features.accommodation']);
+  });
+
+  it('shows the row for services alone, and no empty extras row', async () => {
+    await open({ features: ['lighting', 'coordinator'] });
+    expect(listed('profile.alsoOffers')).toEqual(['catalog.features.lighting', 'catalog.features.coordinator']);
+    expect(listed('profile.extras')).toBeNull();
+  });
+
+  it('shows neither row for a venue that ticked nothing', async () => {
+    await open({ venueType: 'hall' });
+    expect(listed('profile.venueType')).toEqual(['catalog.venueTypes.hall']);
+    expect(listed('profile.alsoOffers')).toBeNull();
+    expect(listed('profile.extras')).toBeNull();
+  });
+
+  it('names another group’s categories and features as before', async () => {
+    await open({ categorySlug: 'fotografi', group: 'photo', priceUnit: 'event', alsoOffers: ['videografi'], features: ['drone'] });
+    expect(listed('profile.alsoOffers')).toEqual(['category.videographer']);
+    expect(listed('profile.extras')).toEqual(['catalog.features.drone']);
+  });
+});

@@ -57,10 +57,14 @@ public static class CatalogRules
         { "classic", "modern", "minimalist", "rustic", "traditional", "romantic", "boho", "documentary" };
     public static readonly string[] StyleGroups = { "photo", "decor" };
 
-    /// <summary>Group-specific features (P2's filters).</summary>
+    /// <summary>
+    /// Group-specific features (P2's filters). A venue's last four are services it brings
+    /// (2026-12-11): the site lists them under „ასევე სთავაზობს" and does not filter by them
+    /// (SERVICE_FEATURES in core/catalog.ts).
+    /// </summary>
     public static readonly Dictionary<string, string[]> Features = new()
     {
-        ["venues"] = new[] { "accommodation", "parking" },
+        ["venues"] = new[] { "accommodation", "parking", "staff", "lighting", "sound", "coordinator" },
         ["photo"] = new[] { "drone", "album", "sameDayEdit" },
         ["decor"] = Array.Empty<string>(),
         ["music"] = new[] { "folk", "pop", "jazz", "classical", "electronic" },
@@ -71,6 +75,14 @@ public static class CatalogRules
         ["cars"] = Array.Empty<string>(),
         ["other"] = Array.Empty<string>(),
     };
+
+    /// <summary>
+    /// "Also offers" categories that are a line on the profile and nothing more (Beka, 2026-12-11).
+    /// A venue that ticks „კვება და ქეითერინგი" serves food in its own hall; it is not a caterer, so
+    /// the catering page does not list it. Every other offer still lists the business under that
+    /// category (a photographer who films is found among videographers).
+    /// </summary>
+    public static readonly string[] ProfileOnlyOffers = { "keiteringi" };
 
     public static readonly string[] Settings = { "indoor", "outdoor", "both" };
     public static readonly string[] VenueTypes = { "restaurant", "hall", "openAir", "winery", "hotel", "villa" };

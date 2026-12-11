@@ -290,12 +290,12 @@
                 <dd><a [href]="v.floorPlanUrl" target="_blank" rel="noopener nofollow ugc">{{ 'profile.floorPlanOpen' | translate }}</a></dd>
               </div>
             }
-            @if (v.alsoOffers.length) {
+            @if (offered(v).length) {
               <div class="facts__row">
                 <dt>{{ 'profile.alsoOffers' | translate }}</dt>
                 <dd>
-                  @for (c of v.alsoOffers; track c; let last = $last) {
-                    {{ catKey(c) | translate }}@if (!last) {, }
+                  @for (key of offered(v); track key; let last = $last) {
+                    {{ key | translate }}@if (!last) {, }
                   }
                 </dd>
               </div>
@@ -310,11 +310,11 @@
                 </dd>
               </div>
             }
-            @if (v.features.length) {
+            @if (extras(v).length) {
               <div class="facts__row">
                 <dt>{{ 'profile.extras' | translate }}</dt>
                 <dd>
-                  @for (f of v.features; track f; let last = $last) {
+                  @for (f of extras(v); track f; let last = $last) {
                     {{ 'catalog.features.' + f | translate }}@if (!last) {, }
                   }
                 </dd>

@@ -88,9 +88,12 @@ public class VendorsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(group))
             query = query.Where(v => v.Category.GroupKey == group);
         // A category also matches vendors who list it under "also offers"
-        // (a photographer who films shows up under videographers too).
+        // (a photographer who films shows up under videographers too). Catering is the exception:
+        // a venue's "food & catering" is a line on its profile, and the page lists caterers alone.
         if (!string.IsNullOrWhiteSpace(category))
-            query = query.Where(v => v.Category.Slug == category || v.AlsoOffers.Contains(category));
+            query = CatalogRules.ProfileOnlyOffers.Contains(category)
+                ? query.Where(v => v.Category.Slug == category)
+                : query.Where(v => v.Category.Slug == category || v.AlsoOffers.Contains(category));
         if (!string.IsNullOrWhiteSpace(city))
             query = query.Where(v => v.CitySlug == city);
         // A region matches the vendor's own region and the regions they travel to. A vendor who
