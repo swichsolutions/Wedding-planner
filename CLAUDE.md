@@ -315,6 +315,20 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   - A control drawn under an invisible one (the chip's drawing under its button) must not sit
     above it when it shrinks on a press: give the control its own `z-index`, or the press ends
     on the drawing and never becomes a click.
+- **What a venue also offers (Beka, 2026-12-11):** a profile's „ასევე სთავაზობს" row is two lists
+  drawn as one. First the categories of its group the business ticked (`Vendor.AlsoOffers`, which
+  also lists it on that category's page); catering reads „კვება და ქეითერინგი" there (`offerKey`
+  in `core/catalog.ts`), while the category, its page and its address stay „ქეითერინგი". Catering
+  is the one offer that is a line on the profile only (his choice the same day): a restaurant
+  serves food in its own hall and is not a caterer, so `/keiteringi` lists caterers alone
+  (`CatalogRules.ProfileOnlyOffers`, read in `VendorsController.List`). He chose it knowing that
+  the live page's four listings were all venues: it stays empty until a caterer signs up, and
+  that is not a bug. Then a
+  venue's services: „მომსახურე პერსონალი", „განათება", „ხმა", „ღონისძიების კოორდინატორი" (my
+  word for the last one; he was unsure between that and „წამყვანი", which is the MC and already a
+  category). They are kept with the features (`SERVICE_FEATURES`; `CatalogRules.Features` in the
+  API must list them too) and are not catalog filters. Parking and rooms stay under „დამატებით".
+  When this goes live the API goes first: the old one drops a service it does not know on save.
 - **Tap targets (2026-12-10):** whatever a finger taps answers on 44px. A link that is one line
   of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
   (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and

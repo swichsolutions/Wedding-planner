@@ -7,6 +7,7 @@ import {
   GROUPS,
   PRICE_UNITS,
   REGIONS,
+  SERVICE_FEATURES,
   SETTINGS,
   STYLES,
   TRAVEL_POLICIES,
@@ -15,9 +16,12 @@ import {
   categoryKey,
   cityName,
   defaultUnit,
+  extrasIn,
   groupOf,
+  offerKey,
   packageOwnUnit,
   packageUnitOptions,
+  servicesAmong,
   stylesFor,
 } from './catalog';
 import ka from '../i18n/ka.json';
@@ -159,6 +163,43 @@ describe('venue types: villa („ვილა“, 2026-12-02)', () => {
   it('is named in Georgian and English', () => {
     expect(t(ka, 'catalog.venueTypes.villa')).toBe('ვილა');
     expect(t(en, 'catalog.venueTypes.villa')).toBe('Villa');
+  });
+});
+
+// „ასევე სთავაზობს" on a venue (Beka, 2026-12-11): catering reads „კვება და ქეითერინგი" there, and
+// four services join it. They are kept with the venue's features and are not catalog filters.
+describe('what a venue also offers (2026-12-11)', () => {
+  it('adds four services to a venue’s features, after the two it had', () => {
+    expect(FEATURES.venues).toEqual(['accommodation', 'parking', 'staff', 'lighting', 'sound', 'coordinator']);
+    expect(SERVICE_FEATURES).toEqual(['staff', 'lighting', 'sound', 'coordinator']);
+  });
+
+  it('names them in Georgian and English', () => {
+    const names = (dict: unknown) => SERVICE_FEATURES.map((f) => t(dict, `catalog.features.${f}`));
+    expect(names(ka)).toEqual(['მომსახურე პერსონალი', 'განათება', 'ხმა', 'ღონისძიების კოორდინატორი']);
+    expect(names(en)).toEqual(['Service staff', 'Lighting', 'Sound', 'Event coordinator']);
+  });
+
+  it('lists a business’s services in the list’s order, whatever order they were ticked in', () => {
+    expect(servicesAmong(['sound', 'parking', 'staff'])).toEqual(['staff', 'sound']);
+    expect(servicesAmong(['parking'])).toEqual([]);
+  });
+
+  it('leaves parking and rooms as a venue’s extras and filters, and the other groups as they were', () => {
+    expect(extrasIn('venues')).toEqual(['accommodation', 'parking']);
+    for (const g of GROUPS.filter((x) => x !== 'venues')) expect(extrasIn(g), g).toEqual(FEATURES[g]);
+  });
+
+  it('calls catering food and catering as an offer, while the category keeps its name', () => {
+    expect(offerKey('keiteringi')).toBe('catalog.offers.catering');
+    expect(t(ka, offerKey('keiteringi'))).toBe('კვება და ქეითერინგი');
+    expect(t(en, offerKey('keiteringi'))).toBe('Food & catering');
+    expect(t(ka, categoryKey('keiteringi'))).toBe('ქეითერინგი');
+    expect(t(en, categoryKey('keiteringi'))).toBe('Catering');
+  });
+
+  it('names every other category as an offer by its own name', () => {
+    for (const c of CATEGORIES.filter((x) => x.slug !== 'keiteringi')) expect(offerKey(c.slug)).toBe(c.key);
   });
 });
 

@@ -723,6 +723,10 @@
     "features": {
       "accommodation": "On-site accommodation",
       "parking": "Parking",
+      "staff": "Service staff",
+      "lighting": "Lighting",
+      "sound": "Sound",
+      "coordinator": "Event coordinator",
       "drone": "Drone footage",
       "album": "Photo album",
       "sameDayEdit": "Same-day edit",
@@ -735,6 +739,9 @@
       "sale": "For sale",
       "rental": "For rent",
       "comesToYou": "Comes to you"
+    },
+    "offers": {
+      "catering": "Food & catering"
     },
     "settings": {
       "indoor": "Indoor",

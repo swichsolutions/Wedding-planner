@@ -12,7 +12,6 @@ import { VendorCard } from '../../components/vendor-card/vendor-card';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor, VendorFilter } from '../../core/vendor.models';
 import {
-  FEATURES,
   GROUPS,
   GUEST_BUCKETS,
   GroupKey,
@@ -23,6 +22,7 @@ import {
   categoryKey,
   categoryPath,
   defaultUnit,
+  extrasIn,
   groupBySlug,
   groupOf,
   groupPath,
@@ -144,7 +144,8 @@ export class VendorBrowse {
     const g = this.group();
     if (!g) return [];
     const primary = this.primaryFeatures();
-    return FEATURES[g].filter((f) => !primary.includes(f));
+    // a venue's services (staff, lighting, sound, a coordinator) are on its profile, not in the filters
+    return extrasIn(g).filter((f) => !primary.includes(f));
   });
   /** „მეტი ფილტრი" holds the venue type and the remaining features. */
   protected readonly hasMore = computed(() => this.group() === 'venues' || this.moreFeatures().length > 0);

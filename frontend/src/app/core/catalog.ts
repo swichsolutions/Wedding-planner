@@ -80,7 +80,7 @@ export const stylesFor = (group: GroupKey): string[] =>
 
 /** Group-specific features (P2). Labels: catalog.features.<key>. */
 export const FEATURES: Record<GroupKey, string[]> = {
-  venues: ['accommodation', 'parking'],
+  venues: ['accommodation', 'parking', 'staff', 'lighting', 'sound', 'coordinator'],
   photo: ['drone', 'album', 'sameDayEdit'],
   decor: [],
   music: ['folk', 'pop', 'jazz', 'classical', 'electronic'],
@@ -91,6 +91,22 @@ export const FEATURES: Record<GroupKey, string[]> = {
   cars: [],
   other: [],
 };
+
+/**
+ * Features that are services a venue brings, not things the place has (2026-12-11): staff,
+ * lighting, sound, a coordinator. A profile lists them under „ასევე სთავაზობს", after the
+ * categories the business also offers, and the dashboard asks for them there; parking and rooms
+ * stay under „დამატებით". They are not catalog filters: no venue had ticked one when they were
+ * added, and a filter that finds nothing is worse than none.
+ */
+export const SERVICE_FEATURES = ['staff', 'lighting', 'sound', 'coordinator'];
+
+/** A business's features that are services, in the list's own order (not the order they were ticked in). */
+export const servicesAmong = (features: readonly string[]): string[] =>
+  SERVICE_FEATURES.filter((f) => features.includes(f));
+
+/** A group's features that describe the place or the work: the dashboard's „დამატებით" and the catalog's on/off filters. */
+export const extrasIn = (group: GroupKey): string[] => FEATURES[group].filter((f) => !SERVICE_FEATURES.includes(f));
 
 export const SETTINGS = ['indoor', 'outdoor', 'both'];
 /** Mirrors CatalogRules.VenueTypes in the API, which drops any other value (villa added 2026-12-02). */
@@ -141,6 +157,16 @@ const RETIRED: Record<string, string> = { gantavseba: 'category.accommodation' }
 
 export const categoryKey = (slug: string): string =>
   CATEGORIES.find((c) => c.slug === slug)?.key ?? RETIRED[slug] ?? slug;
+
+/**
+ * A category named as something a business also offers. A venue with a kitchen offers „კვება და
+ * ქეითერინგი" (Beka, 2026-12-11); the category itself, its page and its address stay „ქეითერინგი".
+ * That offer is a line on the profile only: the API keeps such a venue off the catering page
+ * (CatalogRules.ProfileOnlyOffers), which lists caterers alone.
+ */
+const OFFERED_AS: Record<string, string> = { keiteringi: 'catalog.offers.catering' };
+
+export const offerKey = (slug: string): string => OFFERED_AS[slug] ?? categoryKey(slug);
 
 export const cityName = (slug: string): string =>
   CITIES.find((c) => c.slug === slug)?.name ?? slug;

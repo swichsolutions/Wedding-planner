@@ -26,7 +26,7 @@ import { Subject, catchError, map, merge, of, switchMap } from 'rxjs';
 
 import { fitTitle, seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
-import { REGIONS, categoryKey } from '../../core/catalog';
+import { REGIONS, SERVICE_FEATURES, categoryKey, offerKey, servicesAmong } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
@@ -659,8 +659,18 @@ export class VendorProfile implements OnDestroy {
       v.features.length || v.capacityMax || v.setting || v.venueType);
   }
 
-  protected catKey(slug: string): string {
-    return categoryKey(slug);
+  /**
+   * What the business offers besides its own category, as label keys: the categories it ticked
+   * (a venue's catering reads „კვება და ქეითერინგი"), then a venue's services (staff, lighting,
+   * sound, a coordinator), which are kept with its features.
+   */
+  protected offered(v: Vendor): string[] {
+    return [...v.alsoOffers.map(offerKey), ...servicesAmong(v.features).map((f) => `catalog.features.${f}`)];
+  }
+
+  /** The features left for „დამატებით": what the place has or the work includes. */
+  protected extras(v: Vendor): string[] {
+    return v.features.filter((f) => !SERVICE_FEATURES.includes(f));
   }
 
   /** The name's first letter, shown where the photos would be while a vendor has none. */
