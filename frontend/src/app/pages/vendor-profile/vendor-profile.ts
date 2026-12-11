@@ -45,7 +45,7 @@ import { ToastService } from '../../core/toast.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { MARKABLE_CATEGORIES, PlanPhotosService } from '../../core/plan-photos.service';
 import { blurredImage, sizedImage } from '../../core/images';
-import { Box, FlightTiming, flyFrom, flyTo, onScreen, photoBox } from '../../core/photo-flight';
+import { Box, FlightTiming, cssTimeMs, flyFrom, flyTo, onScreen, photoBox } from '../../core/photo-flight';
 import { ScrollSettled } from '../../core/scroll-settled.directive';
 import { formatGel } from '../../core/money';
 import { phoneHref, phoneMasked, phoneText } from '../../core/phone';
@@ -604,7 +604,7 @@ export class VendorProfile implements OnDestroy {
   private flightTiming(duration: string): FlightTiming {
     const style = this.doc.defaultView!.getComputedStyle(this.host.nativeElement);
     return {
-      duration: parseFloat(style.getPropertyValue(duration)) || 300,
+      duration: cssTimeMs(style.getPropertyValue(duration)) ?? 300,
       easing: style.getPropertyValue('--ease-out').trim() || 'ease-out',
     };
   }

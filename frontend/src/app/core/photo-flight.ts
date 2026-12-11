@@ -22,6 +22,18 @@ export interface FlightTiming {
   easing: string;
 }
 
+/**
+ * A CSS time ("420ms", ".42s") in milliseconds; null for anything else. A time read from the
+ * styles is never taken by its digits alone: the live build writes the tokens its own way
+ * (`420ms` in the source is `.42s` there), and the first release of this flew for 0.42 ms.
+ */
+export function cssTimeMs(value: string): number | null {
+  const m = /^\s*(\d*\.?\d+)(ms|s)\s*$/i.exec(value);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  return m[2].toLowerCase() === 'ms' ? n : n * 1000;
+}
+
 /** Where a whole photo sits inside a frame that shows it uncropped, in the frame's middle. */
 export function shownBox(frame: Box, naturalWidth: number, naturalHeight: number): Box | null {
   if (!(frame.width > 0 && frame.height > 0 && naturalWidth > 0 && naturalHeight > 0)) return null;

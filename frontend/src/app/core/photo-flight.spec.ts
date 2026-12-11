@@ -1,7 +1,20 @@
-import { flightTransform, onScreen, shownBox } from './photo-flight';
+import { cssTimeMs, flightTransform, onScreen, shownBox } from './photo-flight';
 
 describe('photo-flight', () => {
   const frame = { left: 100, top: 50, width: 800, height: 600 };
+
+  it('reads a time token as the source writes it and as the live build rewrites it', () => {
+    expect(cssTimeMs('420ms')).toBe(420);
+    expect(cssTimeMs(' .42s')).toBe(420);
+    expect(cssTimeMs('0.24s ')).toBe(240);
+    expect(cssTimeMs('1s')).toBe(1000);
+  });
+
+  it('has no time for an empty or unknown token', () => {
+    expect(cssTimeMs('')).toBeNull();
+    expect(cssTimeMs('420')).toBeNull();
+    expect(cssTimeMs('fast')).toBeNull();
+  });
 
   it('finds a wide photo inside a 4:3 frame: full width, bars above and below', () => {
     expect(shownBox(frame, 1600, 800)).toEqual({ left: 100, top: 150, width: 800, height: 400 });

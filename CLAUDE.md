@@ -180,7 +180,10 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     opened picture over the page's photo and lets it come home (and the other way on closing);
     the page's photo is hidden while its copy is in the air. The dark and the buttons come and
     go in `vendor-profile.scss` on the tokens the flight reads (`--dur-slow` in, `--dur-base`
-    out, `--ease-out`). The view shows the page's own 1600px copy first and the stored file
+    out, `--ease-out`). Script that reads a time token goes through `cssTimeMs`: the live
+    build writes `420ms` as `.42s`, and the first release flew for 0.42 ms because the local
+    site does not (so try a movement on the built site, `wrangler dev`, before it goes out).
+    The view shows the page's own 1600px copy first and the stored file
     once it has loaded (`lightboxSrc`): the copy is there at once, so it is what flies, and
     the view no longer opens on a black screen. It works because both places show the whole
     photo; a cropped photo (a card) cannot fly this way as it is. With "reduce motion", or
