@@ -258,6 +258,20 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
       this stops casual junk and scripts aimed at an open form, not someone determined.
     - When this goes live, the site goes first and the API second: the old site posts without
       a token, and the new API would refuse it.
+    - **The business is told by e-mail (Beka, the same day):** `Email/NewMessageEmail.cs`, sent
+      from `MessagesController` after the message is saved (a mail that fails never loses the
+      message). It is a notice and a button to the inbox (`/dashboard?tab=messages`), never the
+      text, the writer's name or the phone: his choice, so the business comes to the site to
+      read. Because it shows a stranger nothing, it goes to an unconfirmed address too. It goes
+      to the account that manages the profile (`AppUser.VendorId`); `Vendor.MessageEmail` is
+      used by nothing. Georgian with one English line (whoever pressed "send" is the couple, so
+      the page's language says nothing about the reader). It says „თქვენ" to the business
+      („ახალი შეტყობინება მოგივიდათ", his wording), the one text that does: the site and its
+      other mails say „შენ". A message that comes while an earlier
+      one of the last 30 minutes is still unread brings no mail of its own (`QuietAfterUnread`):
+      the first notice already leads to the same inbox, and the mail provider's daily allowance
+      is shared with password resets. A service mail: it does not look at the news consent
+      (`account.newsHint` has said so since the consent was built).
   - A label on a photo („რეალური ქორწილი", which a business ticks per photo in its dashboard,
     and the photo counter) is a small dark rectangle, never a pill or green: it can't be clicked.
 - **The profile's arrow (Beka, 2026-12-11):** the arrow above a profile's photos goes back when
@@ -607,7 +621,7 @@ The app is deliberately config-driven; a bare deploy fails in specific known way
    backend config and the frontend environment for Google sign-in (omitting it just
    hides the button — password auth still works).
 8. **Email (`Email:Smtp:Host/Port/Username/Password` + `Email:From`)** for "forgot
-   password", the "confirm your e-mail" mail every password sign-up gets, and the `/contact` inquiry form — without it the API delivers nothing (it only
+   password", the "confirm your e-mail" mail every password sign-up gets, the notice a business gets when a couple writes to it, and the `/contact` inquiry form — without it the API delivers nothing (it only
    logs a warning), and the contact form tells the visitor it could not send. Inquiries are
    mailed to `Email:ContactTo` (default `info@weddingplanner.ge`) and stored nowhere, so that
    mailbox must exist and be read. Any SMTP

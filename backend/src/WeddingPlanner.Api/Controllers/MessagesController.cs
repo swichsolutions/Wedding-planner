@@ -1,5 +1,6 @@
 using WeddingPlanner.Api.Auth;
 using WeddingPlanner.Api.Dtos;
+using WeddingPlanner.Api.Email;
 using WeddingPlanner.Api.Planning;
 using WeddingPlanner.Domain.Entities;
 using WeddingPlanner.Infrastructure.Data;
@@ -23,12 +24,18 @@ public class MessagesController : ControllerBase
 
     private readonly AppDbContext _db;
     private readonly CoupleScope _couple;
+    private readonly EmailOutbox _outbox;
+    private readonly IConfiguration _config;
     private readonly ILogger<MessagesController> _logger;
 
-    public MessagesController(AppDbContext db, CoupleScope couple, ILogger<MessagesController> logger)
+    public MessagesController(
+        AppDbContext db, CoupleScope couple, EmailOutbox outbox, IConfiguration config,
+        ILogger<MessagesController> logger)
     {
         _db = db;
         _couple = couple;
+        _outbox = outbox;
+        _config = config;
         _logger = logger;
     }
 
@@ -55,7 +62,7 @@ public class MessagesController : ControllerBase
 
         var vendor = await _db.Vendors
             .Where(v => v.Id == dto.VendorId && v.IsApproved)
-            .Select(v => new { HasOwner = _db.Users.Any(u => u.VendorId == v.Id) })
+            .Select(v => new { v.Name, HasOwner = _db.Users.Any(u => u.VendorId == v.Id) })
             .FirstOrDefaultAsync();
         if (vendor is null)
             return NotFound();
@@ -67,7 +74,7 @@ public class MessagesController : ControllerBase
         if (await _db.Messages.CountAsync(m => m.CoupleId == coupleId && m.CreatedAt > dayAgo) >= DailyLimit)
             return StatusCode(StatusCodes.Status429TooManyRequests, "Too many messages today. Try again tomorrow.");
 
-        _db.Messages.Add(new Message
+        var message = new Message
         {
             CoupleId = coupleId,
             VendorId = dto.VendorId,
@@ -76,7 +83,8 @@ public class MessagesController : ControllerBase
             SenderPhone = dto.SenderPhone?.Trim(),
             Body = dto.Body.Trim(),
             CreatedAt = DateTimeOffset.UtcNow,
-        });
+        };
+        _db.Messages.Add(message);
 
         await _db.SaveChangesAsync();
 
@@ -91,6 +99,45 @@ public class MessagesController : ControllerBase
             _logger.LogWarning(ex, "VendorStat message increment failed for vendor {VendorId}", dto.VendorId);
         }
 
+        // The same goes for the notice: the message is in the inbox whether or not a mail leaves.
+        try
+        {
+            await NotifyOwnerAsync(message, vendor.Name);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "New-message notice failed for vendor {VendorId}", dto.VendorId);
+        }
+
         return StatusCode(StatusCodes.Status201Created);
+    }
+
+    /// <summary>
+    /// Tells the business by e-mail that a message came (NewMessageEmail: a notice and a link, never
+    /// the text). It goes to the account that manages the profile, confirmed address or not, and is
+    /// left out while an earlier message of the last half hour still waits unread. Only earlier
+    /// ones are looked at (a lower id): two messages saved in the same moment would otherwise each
+    /// see the other and neither would bring a mail.
+    /// </summary>
+    private async Task NotifyOwnerAsync(Message message, string vendorName)
+    {
+        var since = message.CreatedAt - NewMessageEmail.QuietAfterUnread;
+        var earlierWaits = await _db.Messages.AnyAsync(m =>
+            m.VendorId == message.VendorId && m.Id < message.Id && !m.IsRead && m.CreatedAt > since);
+        if (earlierWaits)
+            return;
+
+        var owners = await _db.Users
+            .Where(u => u.VendorId == message.VendorId && u.Email != null && u.Email != "")
+            .Select(u => u.Email!)
+            .ToListAsync();
+
+        var link = NewMessageEmail.InboxLink(SiteLinks.FrontendOrigin(_config));
+        var brand = SiteLinks.Brand(_config);
+        foreach (var to in owners.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!_outbox.TryEnqueue(NewMessageEmail.Build(to, link, vendorName, brand)))
+                _logger.LogError("Email outbox is full; a new-message notice for vendor {VendorId} was dropped.", message.VendorId);
+        }
     }
 }
