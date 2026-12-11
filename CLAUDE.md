@@ -285,6 +285,16 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     forward and reload. App starts the service. It never leads back into a step of an account
     (`/signup`, `/login`, …): after one of those the arrow is the link. Another page that wants
     a back arrow uses this, not a link that guesses where the visitor came from.
+  - The place in the list survives a reload too (`core/place-kept.service.ts`, started by App
+    beside `PageBehind`; found in the tests of the same day: profile opened from a list,
+    reloaded, then back, by the arrow or the browser's own, landed at the list's top). The
+    router remembers places in memory, under numbers that start again with every load, so after
+    a reload it hands back another page's place, not "none". Each history entry therefore keeps
+    its own place (`wpPlace`, written when a link leaves the page) and the load it was last
+    shown in (`wpLoad`); an entry from before the reload gets its kept place once the page is
+    tall enough (a list arrives before its cards), unless the visitor has moved meanwhile.
+    Entries of the current load are left to the router. Not covered: reloading the list itself
+    still opens it at the top.
   - A business types its city itself. One typed in Latin ("Tbilisi") is shown in Georgian where
     we know the town (`cityKa` in `core/city-name.ts`, applied once, in `VendorService`); a town
     we don't know keeps its Latin letters and takes „-ში" after a hyphen. The town list follows
@@ -362,7 +372,9 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
   (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and
   share that gap when two such links are stacked (the mixin's third value). On phones the sign-up boxes are 44px rows and the language buttons 44px. The
-  card's heart is drawn 40px and answers on 44. Left as they are: the home page's carousel dots
+  card's heart is drawn 40px and answers on 44. The dashboard's tick boxes (`.dash__check`) are
+  44px rows under a finger since 2026-12-11 (32px before, found when the sound and lighting
+  boxes were tested on a phone). Left as they are: the home page's carousel dots
   (24×28, set in the scans of 2026-11-12/20), the category chips (38px) and a few one-line
   links of 32–36px. When
   measuring in a browser, scroll with `behavior: 'instant'` first: the page scrolls smoothly, and

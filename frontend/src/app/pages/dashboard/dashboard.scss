@@ -509,6 +509,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
+
+  @media (pointer: coarse) {
+    row-gap: 0;
+  }
 }
 
 .dash__checks-label {
@@ -529,6 +533,13 @@
   input {
     width: 1.05rem;
     height: 1.05rem;
+  }
+
+  // under a finger a box answers on 44px, like everything else that is tapped (the rows then
+  // need no gap between them: the height is the gap)
+  @media (pointer: coarse) {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   // the business's own region: ticked and locked
