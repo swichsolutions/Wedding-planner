@@ -11,13 +11,20 @@
   padding-block: var(--space-8) var(--space-20);
 }
 
+// A button when it goes back to the page the visitor came from, a link when it leads to the
+// category's city page (see canReturn): drawn the same.
 .profile__back {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-6);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: var(--fw-semibold);
   color: var(--color-text-secondary);
+  cursor: pointer;
   @include touch.hit-area(8px); // a 28px line: 44px for a finger
 
   &::before {

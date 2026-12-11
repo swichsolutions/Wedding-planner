@@ -9,7 +9,7 @@
 import { AngularAppEngine, createRequestHandler } from '@angular/ssr';
 
 import { environment } from './environments/environment';
-import { EdgeContext, browserRenderedShell, sitemapFromApi, withEdgeCache } from './server.edge';
+import { EdgeContext, browserRenderedShell, changeMarks, sitemapFromApi, withEdgeCache } from './server.edge';
 import { withFinishedHead } from './server.head';
 import { hasMarkdown, pageAsMarkdown } from './server.markdown';
 import { APEX, redirectFor } from './server.redirects';
@@ -38,6 +38,9 @@ export const reqHandler = createRequestHandler(async (req) => {
 /** Cloudflare's edge cache. DOM's CacheStorage has no `default`, hence the cast. */
 const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
+/** Which pages' data has changed since their stored copy was rendered: the API knows (server.edge.ts). */
+const markOf = changeMarks(environment.apiBaseUrl);
+
 export default {
   // CF_VERSION_METADATA: the deploy's version id (wrangler.jsonc), so the edge never serves a page
   // rendered by an earlier deploy, whose script files are gone
@@ -62,7 +65,7 @@ export default {
         console.error('Server render failed; serving the browser-rendered shell.', err);
         return browserRenderedShell(req, env.ASSETS);
       }
-    }, Date.now, env.CF_VERSION_METADATA?.id);
+    }, Date.now, env.CF_VERSION_METADATA?.id, markOf);
     // Such an address answers in two forms, so caches between here and the reader must keep
     // them apart. Said on the way out, so the copy stored at the edge stays as it was.
     if (hasMarkdown(pathname) && (page.headers.get('content-type') ?? '').includes('text/html')) {

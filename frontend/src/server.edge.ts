@@ -2,7 +2,9 @@
 // CPU, more than the Workers free plan allows per request: Cloudflare tolerates that now and then, but a
 // burst (a crawler, a shared link) gets requests killed with error 1102. So a public page is rendered
 // once and served from the edge: as it is for a few minutes, and for a day after that while a new
-// copy is rendered behind the visitor's back. Pure, so server.edge.spec.ts can test it.
+// copy is rendered behind the visitor's back. A copy whose page has changed since (a business saved
+// its profile, an article was edited) is not served at all: the API says which pages those are
+// (changeMarks below). Pure, so server.edge.spec.ts can test it.
 
 /** How long a rendered page is served without rendering it again. */
 export const EDGE_CACHE_SECONDS = 300;
@@ -12,8 +14,8 @@ export const EDGE_CACHE_SECONDS = 300;
  * gets, at once, and a new copy is rendered after the answer has gone out and stored for the
  * next visitor (stale-while-revalidate). Until 2026-11-13 the page was dropped after the fresh
  * window and the next visitor waited for the render: about three seconds on the home page.
- * The price: on a page nobody opened for a while, an edit shows to the second visitor after
- * it, not the first.
+ * The price was that an edit showed to the second visitor after it, not the first; since
+ * 2026-12-11 a page whose data changed is told apart (changeMarks) and rendered for the first.
  */
 export const EDGE_KEEP_SECONDS = 86_400;
 
@@ -27,6 +29,80 @@ const RENDERED_AT = 'x-edge-rendered-at';
  * its scripts for the first visitor after a deploy.
  */
 const RENDERED_BY = 'x-edge-build';
+
+/**
+ * On a stored page: the mark the API gave the page's data when the copy was rendered (see
+ * changeMarks), or nothing when the API had not answered. Never sent to a visitor.
+ */
+const DATA_MARK = 'x-edge-data';
+
+/** How long this Worker goes by what it last heard from the API about changed pages. */
+export const CHANGES_TRUST_SECONDS = 5;
+
+/** How long a page waits for that answer. Past it the page is served by its age alone, as before. */
+export const CHANGES_WAIT_MS = 1000;
+
+/** After an answer that did not come: how long before the API is asked again. */
+export const CHANGES_RETRY_SECONDS = 30;
+
+/** A page's mark by its path; null when it is not known (the API did not answer). */
+export type MarkOf = (pathname: string) => Promise<string | null>;
+
+/**
+ * Which pages have changed, as the API tells it (GET /api/changes, PageChanges.cs): every page
+ * has a mark that changes whenever its data does: a business saves its profile, a review
+ * arrives, the admin edits an article. A stored copy carries the mark it was rendered under,
+ * and withEdgeCache renders the page again when the mark has moved on, so an edit shows to the
+ * first visitor after it (Beka, 2026-12-11; before, that visitor got yesterday's copy).
+ *
+ * The answer is one small list for the whole site, kept in this isolate for a few seconds, so
+ * the question costs a round trip to the API (about 0.08 s) on a visit that comes after a
+ * quiet moment and nothing on the visits right behind it. Only the answer is shared between
+ * requests, never the request itself: a Worker may not wait for another request's fetch.
+ * When the API does not answer in time, or answers something else (an API from before this),
+ * the mark is unknown and pages are served by their age, as they always were; the API is then
+ * left alone for half a minute.
+ */
+export function changeMarks(
+  apiOrigin: string,
+  fetcher: (url: string, init: { signal: AbortSignal }) => Promise<Response> = (url, init) => fetch(url, init),
+  now: () => number = Date.now,
+): MarkOf {
+  let heard: { at: number; since: string; paths: Record<string, unknown> } | { at: number; since: null } | undefined;
+
+  async function ask(): Promise<{ since: string; paths: Record<string, unknown> } | null> {
+    const giveUp = new AbortController();
+    const timer = setTimeout(() => giveUp.abort(), CHANGES_WAIT_MS);
+    try {
+      const res = await fetcher(`${apiOrigin}/api/changes`, { signal: giveUp.signal });
+      if (!res.ok) return null;
+      const said = (await res.json()) as { since?: unknown; paths?: unknown } | null;
+      const since = typeof said?.since === 'number' || typeof said?.since === 'string' ? String(said.since) : '';
+      if (!since || typeof said?.paths !== 'object' || said.paths === null) return null;
+      return { since, paths: said.paths as Record<string, unknown> };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return async (pathname) => {
+    if (!apiOrigin) return null;
+    const at = now();
+    const age = heard ? (at - heard.at) / 1000 : Infinity;
+    // (an age below zero means a clock that moved: ask again rather than trust it)
+    if (!heard || age < 0 || age > (heard.since === null ? CHANGES_RETRY_SECONDS : CHANGES_TRUST_SECONDS)) {
+      const said = await ask();
+      heard = said ? { at, ...said } : { at, since: null };
+    }
+    if (heard.since === null) return null;
+    // the address as the API writes it: no slash at the end
+    const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    const own = Object.hasOwn(heard.paths, path) ? heard.paths[path] : undefined;
+    return typeof own === 'number' || typeof own === 'string' ? String(own) : heard.since;
+  };
+}
 
 /**
  * What to do with a stored page of the given age: serve it as it is, serve it and render a
@@ -101,6 +177,9 @@ const refreshing = new Set<string>();
  * the answer is on its way; if that render fails, the stored copy stays for the next visitor.
  * `build` names the running deploy (the Worker's version id): a page stored by another one is
  * rendered again while the visitor waits. Without it (wrangler dev, tests) age alone decides.
+ * `markOf` says what mark the page's data has now (changeMarks): a stored page with another
+ * mark shows the data as it was, and is rendered again while the visitor waits, however young.
+ * Without it, or while the mark is not known, age alone decides.
  */
 export async function withEdgeCache(
   req: Request,
@@ -109,21 +188,30 @@ export async function withEdgeCache(
   render: () => Promise<Response>,
   now: () => number = Date.now,
   build?: string,
+  markOf?: MarkOf,
 ): Promise<Response> {
   if (!isCacheablePage(req)) return render();
 
   const key = edgeCacheKey(req.url);
+  // Asked before the render, never after: a change that lands while the page is being rendered
+  // then leaves the copy with the older mark, and the page is rendered once more, not once too few.
+  const [hit, mark] = await Promise.all([
+    cache.match(key).catch(() => undefined),
+    markOf ? markOf(new URL(req.url).pathname).catch(() => null) : null,
+  ]);
   const store = (res: Response) => {
     const stored = new Response(res.body, res);
     stored.headers.set('cache-control', `public, max-age=${EDGE_KEEP_SECONDS}`);
     stored.headers.set(RENDERED_AT, String(now()));
     if (build) stored.headers.set(RENDERED_BY, build);
+    if (mark !== null) stored.headers.set(DATA_MARK, mark);
     return cache.put(key, stored).catch(() => undefined);
   };
 
-  const hit = await cache.match(key).catch(() => undefined);
   const otherBuild = !!hit && !!build && hit.headers.get(RENDERED_BY) !== build;
-  const state = hit && !otherBuild ? storedPageState(hit.headers.get(RENDERED_AT), now()) : 'expired';
+  // (a copy stored while the mark was not known has none: rendered again once it is)
+  const changed = !!hit && mark !== null && hit.headers.get(DATA_MARK) !== mark;
+  const state = hit && !otherBuild && !changed ? storedPageState(hit.headers.get(RENDERED_AT), now()) : 'expired';
   if (hit && state === 'fresh') return forVisitor(hit, 'HIT');
   if (hit && state === 'stale') {
     if (!refreshing.has(key)) {
@@ -161,6 +249,7 @@ function forVisitor(res: Response, state: 'HIT' | 'STALE' | 'MISS'): Response {
   out.headers.set('x-edge-cache', state);
   out.headers.delete(RENDERED_AT);
   out.headers.delete(RENDERED_BY);
+  out.headers.delete(DATA_MARK);
   return out;
 }
 

@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PageBehind } from '../../core/page-behind.service';
 import { Vendor } from '../../core/vendor.models';
 import { VendorProfile } from './vendor-profile';
 
@@ -123,5 +125,67 @@ describe('VendorProfile: what the business wrote: its website and description', 
     a.addEventListener('click', (e) => e.preventDefault()); // stay on the page
     a.click();
     httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/api/vendors/7/track-contact'));
+  });
+});
+
+// The arrow above the photos (2026-12-11). Beka opened a profile from a list, pressed the arrow
+// and landed on the category's city page: it goes back now, when a page of this site is behind.
+describe('VendorProfile: the arrow above the photos', () => {
+  let fixture: ComponentFixture<VendorProfile>;
+  let httpMock: HttpTestingController;
+  const back = vi.fn();
+  const el = () => fixture.nativeElement as HTMLElement;
+  const arrow = () => el().querySelector<HTMLElement>('.profile__back')!;
+
+  async function open(cameFromOurPage: boolean, over: Partial<Vendor> = {}): Promise<void> {
+    const route = convertToParamMap({ category: 'fotografi', city: 'tbilisi', slug: 'test-studio-7' });
+    TestBed.configureTestingModule({
+      imports: [VendorProfile],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        { provide: PageBehind, useValue: { canReturn: signal(cameFromOurPage), back } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(route), snapshot: { paramMap: route }, queryParamMap: of(convertToParamMap({})) },
+        },
+      ],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VendorProfile);
+    await fixture.whenStable();
+    httpMock
+      .expectOne((r) => r.method === 'GET' && r.url.endsWith('/api/vendors/fotografi/tbilisi/test-studio-7'))
+      .flush(business(over));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  beforeEach(() => back.mockClear());
+  afterEach(() => httpMock.match(() => true));
+
+  it('goes back for a visitor who came from a page of this site', async () => {
+    await open(true);
+    expect(arrow().tagName).toBe('BUTTON');
+    expect(arrow().textContent?.trim()).toBe('profile.back');
+
+    arrow().click();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads to the category in its city for a visitor who came from outside', async () => {
+    await open(false);
+    expect(arrow().tagName).toBe('A');
+    expect(arrow().getAttribute('href')).toBe('/fotografi/tbilisi');
+    expect(arrow().textContent).toContain('თბილისში');
+  });
+
+  it('names the city in Georgian when the business typed it in Latin letters', async () => {
+    await open(false, { city: 'Tbilisi' });
+    expect(arrow().textContent).toContain('თბილისში');
+    expect(arrow().textContent).not.toContain('Tbilisi');
+    expect(el().querySelector('.info__cat')!.textContent).toContain('თბილისი');
   });
 });

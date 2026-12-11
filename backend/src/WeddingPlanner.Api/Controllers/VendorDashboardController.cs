@@ -158,6 +158,7 @@ public class VendorDashboardController : ControllerBase
         }
 
         var oldCitySlug = v.CitySlug;
+        var oldAlsoOffers = v.AlsoOffers.ToArray();
         v.Name = dto.Name.Trim();
         var city = dto.City?.Trim();
         if (!string.IsNullOrEmpty(city) && city != v.City)
@@ -187,6 +188,10 @@ public class VendorDashboardController : ControllerBase
             // a new city moves the page: the old address now answers 404
             if (oldCitySlug != v.CitySlug && oldCitySlug != "")
                 _indexNow.Paths(IndexNowPaths.ForVendor(v.Category.Slug, v.Category.GroupKey, oldCitySlug, v.Slug).Take(2));
+            // and the lists it has left: a category it no longer ticks under "also offers", its old city's
+            var left = IndexNowPaths.ForAlsoOffered(oldAlsoOffers, oldCitySlug)
+                .Except(IndexNowPaths.ForAlsoOffered(v.AlsoOffers, v.CitySlug)).ToList();
+            if (left.Count > 0) _indexNow.Paths(left);
             _indexNow.Vendor(v.Id);
         }
         return Ok(ToDashboard(v));

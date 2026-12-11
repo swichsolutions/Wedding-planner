@@ -17,14 +17,20 @@ namespace WeddingPlanner.Api.Search;
 /// addresses from the database as it is then, and posts them in one batch. On only where the
 /// site is public: IndexNow:Key set and Site:PublicOrigin an https address. The key must match
 /// the file the site serves at /&lt;key&gt;.txt (frontend/public), which proves the site is ours.
+///
+/// The same notes go to <see cref="PageChanges"/>, always, IndexNow on or off: the site asks it
+/// which stored copies of its pages are out of date. So a write to anything a public page shows
+/// calls this queue, also where the search engines would not care (the admin's VIP switch).
 /// </summary>
 public class IndexNowQueue
 {
     private readonly Channel<Note> _channel =
         Channel.CreateBounded<Note>(new BoundedChannelOptions(2000) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
+    private readonly PageChanges _changes;
 
-    public IndexNowQueue(IConfiguration config)
+    public IndexNowQueue(IConfiguration config, PageChanges changes)
     {
+        _changes = changes;
         Key = config["IndexNow:Key"]?.Trim() ?? "";
         Origin = config["Site:PublicOrigin"]?.Trim().TrimEnd('/') ?? "";
         Enabled = Key.Length >= 8 && Origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
@@ -50,6 +56,7 @@ public class IndexNowQueue
 
     private void Write(Note note)
     {
+        _changes.Record(note);
         if (Enabled) _channel.Writer.TryWrite(note);
     }
 
@@ -67,6 +74,19 @@ public static class IndexNowPaths
         yield return $"/{categorySlug}";
         if (SiteAddresses.GroupSlugs.TryGetValue(groupKey, out var group)) yield return $"/{group}";
         yield return "/vendors";
+    }
+
+    /// <summary>
+    /// The pages of the other categories a vendor ticked ("also offers"): they list it too
+    /// (VendorsController's list takes a category from either place).
+    /// </summary>
+    public static IEnumerable<string> ForAlsoOffered(IEnumerable<string> categorySlugs, string citySlug)
+    {
+        foreach (var category in categorySlugs)
+        {
+            if (citySlug != "") yield return $"/{category}/{citySlug}";
+            yield return $"/{category}";
+        }
     }
 
     /// <summary>An editorial page, plus its section and the guides hub (they list it); a legal page alone.</summary>
@@ -154,9 +174,13 @@ public class IndexNowWorker : BackgroundService
                 // Only listed vendors have a page; the rest would only be 404s.
                 var vendors = await db.Vendors.AsNoTracking()
                     .Where(v => vendorIds.Contains(v.Id) && v.IsApproved && v.City != "" && v.CitySlug != "")
-                    .Select(v => new { Category = v.Category.Slug, v.Category.GroupKey, v.CitySlug, v.Slug })
+                    .Select(v => new { Category = v.Category.Slug, v.Category.GroupKey, v.CitySlug, v.Slug, v.AlsoOffers })
                     .ToListAsync(ct);
-                foreach (var v in vendors) paths.UnionWith(IndexNowPaths.ForVendor(v.Category, v.GroupKey, v.CitySlug, v.Slug));
+                foreach (var v in vendors)
+                {
+                    paths.UnionWith(IndexNowPaths.ForVendor(v.Category, v.GroupKey, v.CitySlug, v.Slug));
+                    paths.UnionWith(IndexNowPaths.ForAlsoOffered(v.AlsoOffers, v.CitySlug));
+                }
             }
 
             var contentIds = notes.Where(n => n.ContentId is not null).Select(n => n.ContentId!.Value).Distinct().ToList();
