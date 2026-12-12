@@ -482,6 +482,112 @@
   }
 }
 
+// The sign-up card turns over with its couple / business switch (2026-12-12, from a reel Beka
+// sent). components/signup-role starts a view transition and puts `role-flip` on <html> for its
+// length: the browser keeps a picture of the old card, which turns away on its upright axis
+// while the new one comes round in its place. `data-flip-to` gives the direction, so the way
+// back turns back. The photo beside the card does not turn (it did in the first trial; Beka
+// chose the quiet way: a picture that wide swinging round is too much for this site): the new
+// photo comes up over the old one for as long as the card takes.
+// Nothing here runs under "reduce motion": the switch does not start the transition then.
+html.role-flip {
+  --flip-dir: 1; // to the business form
+  --flip-depth: 1600px;
+  --flip-card-out: 150ms;
+  --flip-card-in: 280ms;
+
+  &[data-flip-to='couple'] {
+    --flip-dir: -1;
+  }
+
+  section.auth > .auth__card {
+    view-transition-name: role-card;
+  }
+
+  section.auth::before {
+    view-transition-name: role-photo;
+  }
+
+  // The bar is taken apart from the page only to be drawn above the card: the card's near
+  // edge grows out of its frame on the way round, and on a low window would reach the bar.
+  .hdr {
+    view-transition-name: role-bar;
+  }
+
+  // the rest of the page is the same on both sides: no cross-fade over it
+  &::view-transition-old(root),
+  &::view-transition-old(role-bar) {
+    display: none;
+  }
+
+  &::view-transition-new(root),
+  &::view-transition-new(role-bar) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  // The two cards differ in height. The frame keeps the old card's place until it has turned
+  // away, then takes the new one's: neither is seen sliding or stretching.
+  &::view-transition-group(role-card) {
+    animation-duration: var(--flip-card-out);
+    animation-timing-function: steps(1, jump-end);
+  }
+
+  &::view-transition-old(role-card) {
+    mix-blend-mode: normal;
+    animation: role-flip-out var(--flip-card-out) cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  }
+
+  &::view-transition-new(role-card) {
+    mix-blend-mode: normal;
+    // comes round a few degrees past flat and settles
+    animation: role-flip-in var(--flip-card-in) cubic-bezier(0.3, 1.35, 0.6, 1) var(--flip-card-out) both;
+  }
+
+  // The old photo stays whole underneath and the new one comes up over it: with both fading
+  // at once the page's ivory would show through in the middle.
+  &::view-transition-old(role-photo) {
+    mix-blend-mode: normal;
+    animation: none;
+    opacity: 1;
+  }
+
+  &::view-transition-new(role-photo) {
+    mix-blend-mode: normal;
+    animation: role-photo-in calc(var(--flip-card-out) + var(--flip-card-in)) ease-in-out both;
+  }
+}
+
+@keyframes role-flip-out {
+  from {
+    transform: perspective(var(--flip-depth)) rotateY(0deg);
+    filter: brightness(1);
+  }
+
+  to {
+    transform: perspective(var(--flip-depth)) rotateY(calc(var(--flip-dir) * -90deg));
+    filter: brightness(0.8);
+  }
+}
+
+@keyframes role-flip-in {
+  from {
+    transform: perspective(var(--flip-depth)) rotateY(calc(var(--flip-dir) * 90deg));
+    filter: brightness(0.8);
+  }
+
+  to {
+    transform: perspective(var(--flip-depth)) rotateY(0deg);
+    filter: brightness(1);
+  }
+}
+
+@keyframes role-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .auth__intro {
   margin: 0 0 var(--space-6);
   color: var(--color-text-secondary);

@@ -202,6 +202,26 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     password on `/account`. A new save button with a "saved" note beside it takes both; a save
     that a toast confirms does not. A ticked task does not pulse: under the list's default
     filter („დარჩენილი") the task leaves the list the moment it is ticked.
+  - The sign-up card turns over with its switch (2026-12-12, a fourth reel: a card that turns
+    like a book page when its two-way switch is pressed). On „ქორწილს ვგეგმავ | ბიზნესი მაქვს"
+    the form's card turns away on its upright axis and comes round as the other form (150 ms
+    out, 280 in, a few degrees past flat and back); the way back turns the other way. The
+    photo beside it only fades into the other page's photo, for as long as the card takes. It
+    turned too in the first trial and Beka chose „card only, photo fades": a picture that wide
+    swinging round is too much for a calm site. So a card may turn here; a large photo does not.
+    - The two forms are two pages (`/signup`, `/register`), so the browser's view transition
+      carries it, started by hand for this one page change (`go` in `components/signup-role`;
+      the router's own `withViewTransitions` is NOT on: it would wrap every page change of the
+      site, the list's kept place and the back arrow included). The switch's links are plain
+      hrefs with a click handler for that reason, not `routerLink`. The other page's code is
+      fetched before the transition starts, so the frozen page never waits for a download.
+    - The movement is `html.role-flip` in `_components.scss`: the class is on `<html>` only
+      while the transition runs, and the names (`role-card`, `role-photo`, `role-bar`) exist
+      only under it, so no other page change is touched. The header has a name only to be drawn
+      above the card, whose near edge grows out of its frame on the way round.
+    - "Reduce motion", or a browser without view transitions, changes the page plainly.
+    - Not on `/login`: it has no switch. Offered for the links between sign-in and sign-up and
+      not taken up.
   Skipped on purpose (desktop-only or wrong for a calm site): buttons leaning to the mouse, a
   light following the mouse, labels that appear on hover. Next groups, not built: undo in the
   toast, steps sliding by direction, rows that move when their order changes.

@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { ApplicationRef, Component, NgZone, afterNextRender, inject, input } from '@angular/core';
+import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { SlideIndicator } from '../../core/slide-indicator.directive';
@@ -14,16 +15,24 @@ import { SlideIndicator } from '../../core/slide-indicator.directive';
  * Two links, not tabs: each half is its own page (/signup, /register). The white highlight
  * still slides from one half to the other: the switch on the new page starts it where the old
  * page's was (core/slide-indicator.directive.ts, `indicatorKey`).
+ *
+ * The card turns over with the switch (2026-12-12, from a reel Beka sent, "3D flip pricing"):
+ * the form's card turns on its upright axis and comes round as the other form, and on wide
+ * screens the photo beside it fades into the other page's photo. The two forms are two pages, so the
+ * browser's view transition carries it: it keeps a picture of the old card while the new page
+ * is drawn (the movement itself is in styles/_components.scss, `html.role-flip`). The links
+ * are walked here, not by routerLink, because the page change has to happen inside that
+ * transition. A browser without view transitions, or "reduce motion", changes pages plainly.
  */
 @Component({
   selector: 'app-signup-role',
-  imports: [RouterLink, TranslatePipe, SlideIndicator],
+  imports: [TranslatePipe, SlideIndicator],
   template: `
     <nav class="role" appSlideIndicator indicatorKey="signup-role" [attr.aria-label]="'role.label' | translate">
-      <a routerLink="/signup" queryParamsHandling="preserve" [attr.aria-current]="current() === 'couple' ? 'page' : null">
+      <a href="/signup" (click)="go($event, 'couple')" [attr.aria-current]="current() === 'couple' ? 'page' : null">
         {{ 'role.couple' | translate }}
       </a>
-      <a routerLink="/register" [attr.aria-current]="current() === 'vendor' ? 'page' : null">
+      <a href="/register" (click)="go($event, 'vendor')" [attr.aria-current]="current() === 'vendor' ? 'page' : null">
         {{ 'role.vendor' | translate }}
       </a>
     </nav>
@@ -88,4 +97,60 @@ import { SlideIndicator } from '../../core/slide-indicator.directive';
 export class SignupRole {
   /** Which of the two sign-ups this card is. */
   readonly current = input.required<'couple' | 'vendor'>();
+
+  private readonly router = inject(Router);
+  private readonly doc = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
+  private readonly app = inject(ApplicationRef);
+  /** One turn at a time: a second click while the page is turning is dropped. */
+  private static turning = false;
+
+  protected go(event: MouseEvent, to: 'couple' | 'vendor'): void {
+    // a new tab, a new window: the browser's own business
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (to === this.current() || SignupRole.turning) return;
+
+    const walk = () =>
+      this.router.navigate([to === 'couple' ? '/signup' : '/register'], {
+        queryParamsHandling: to === 'couple' ? 'preserve' : undefined,
+      });
+
+    const doc = this.doc;
+    const calm = !!doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof doc.startViewTransition !== 'function' || calm) {
+      void walk();
+      return;
+    }
+
+    SignupRole.turning = true;
+    const root = doc.documentElement;
+    const done = () => {
+      root.classList.remove('role-flip');
+      delete root.dataset['flipTo'];
+      SignupRole.turning = false;
+    };
+    // The other form's code comes first: the page stands still from the moment its picture is
+    // taken until the new one is drawn, and that must not wait for a download.
+    const code: Promise<unknown> = to === 'couple' ? import('../../pages/auth/signup') : import('../../pages/auth/register');
+    void code
+      .catch(() => null)
+      .then(() => {
+        root.dataset['flipTo'] = to;
+        root.classList.add('role-flip');
+        const turn = doc.startViewTransition(() =>
+          this.zone.run(() =>
+            walk().then(
+              () =>
+                new Promise<void>((drawn) => {
+                  afterNextRender(() => drawn(), { injector: this.app.injector });
+                  setTimeout(drawn, 400); // never hold the page for a drawing that does not come
+                }),
+            ),
+          ),
+        );
+        turn.ready.catch(() => null); // a turn the browser gave up on is a plain page change
+        turn.finished.then(done, done);
+      });
+  }
 }
