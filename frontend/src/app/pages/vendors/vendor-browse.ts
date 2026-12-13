@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DOCUMENT, DestroyRef, RESPONSE_INIT, computed, effect, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, ElementRef, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { seoTitle } from '../../core/page-title';
 import { ChipOption, FilterChip } from '../../components/filter-chip/filter-chip';
 import { VendorCard } from '../../components/vendor-card/vendor-card';
+import { CarouselArrow } from '../../components/carousel-arrow/carousel-arrow';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor, VendorFilter } from '../../core/vendor.models';
 import {
@@ -65,6 +66,9 @@ const OWN_SEO: Record<string, string> = {
   torti: 'vendors.seoCake',
 };
 
+/** Groups whose picture file has another name than the group (the files are older than the groups). */
+const GROUP_PICS: Partial<Record<GroupKey, string>> = { accessories: 'rings', cars: 'transport' };
+
 const JSON_LD_ID = 'catalog-jsonld';
 
 const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter(Boolean) : undefined);
@@ -78,7 +82,7 @@ const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter
  */
 @Component({
   selector: 'app-vendor-browse',
-  imports: [NgTemplateOutlet, TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView, FilterChip, OpenCard],
+  imports: [NgTemplateOutlet, TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView, FilterChip, OpenCard, CarouselArrow],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-browse.html',
   styleUrl: './vendor-browse.scss',
@@ -97,6 +101,26 @@ export class VendorBrowse {
   private readonly responseInit = inject(RESPONSE_INIT, { optional: true });
 
   protected readonly groups = GROUPS;
+  /** A group's tile picture: the home carousel's render at 300px (public/media/cat). */
+  protected readonly groupPic = (g: GroupKey): string => `/media/cat/${GROUP_PICS[g] ?? g}-300.webp`;
+  /** The four pictures in the „ყველა კატეგორია" tile. */
+  protected readonly allPics: GroupKey[] = ['venues', 'decor', 'cake', 'accessories'];
+
+  /**
+   * The row of tiles is wider than the window (under about 1350px) and scrolls sideways: a mouse
+   * then gets the "next" ring. Measured in the browser only; the server draws no ring.
+   */
+  private readonly groupsRow = viewChild<ElementRef<HTMLElement>>('groupsRow');
+  protected readonly groupsScroll = signal(false);
+
+  /** One step along the row of tiles; from its end, back to the start (there is no "previous"). */
+  protected groupsNext(): void {
+    const row = this.groupsRow()?.nativeElement;
+    if (!row) return;
+    const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollTo({ left: atEnd ? 0 : row.scrollLeft + row.clientWidth * 0.6, behavior: calm ? 'instant' : 'smooth' });
+  }
 
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   /** The address's own segment: a group's or a category's. None on /vendors. */
@@ -304,7 +328,15 @@ export class VendorBrowse {
     // its own address, so a category must not repeat its group's title. The structured data
     // (what the page is, where it sits in the catalog) follows with them.
     const doc = inject(DOCUMENT);
-    inject(DestroyRef).onDestroy(() => removeJsonLd(doc, JSON_LD_ID));
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => removeJsonLd(doc, JSON_LD_ID));
+    afterNextRender(() => {
+      const row = this.groupsRow()?.nativeElement;
+      if (!row || typeof ResizeObserver === 'undefined') return;
+      const watch = new ResizeObserver(() => this.groupsScroll.set(row.scrollWidth > row.clientWidth + 1));
+      watch.observe(row);
+      destroyRef.onDestroy(() => watch.disconnect());
+    });
     effect(() => {
       const lang = this.lang.current();
       const g = this.group();

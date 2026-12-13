@@ -98,3 +98,149 @@ describe('VendorBrowse: the search box', () => {
     expect(asked()).toEqual([{ q: 'თამადა' }]);
   });
 });
+
+// The ten groups are one row of picture tiles (2026-12-13): a link each, with the group's own
+// picture and its name. Where the row is wider than the window it scrolls sideways, and a mouse
+// gets the carousels' "next" ring to move it.
+describe('VendorBrowse: the row of group tiles', () => {
+  let fixture: ComponentFixture<VendorBrowse>;
+  let httpMock: HttpTestingController;
+  /** What the row's size observer was given: the test calls it once the row has a "size". */
+  let measure: (() => void) | undefined;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const tiles = () => [...el().querySelectorAll<HTMLAnchorElement>('.cat__groups a.cat__group')];
+  const row = () => el().querySelector<HTMLElement>('.cat__groups')!;
+  const ring = () => el().querySelector<HTMLButtonElement>('.cat__groups-next button');
+
+  /** The catalog at this address segment (none: /vendors), its requests answered. */
+  async function open(slug: string | null): Promise<void> {
+    localStorage.clear();
+    measure = undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const params = convertToParamMap(slug ? { slug } : {});
+    TestBed.configureTestingModule({
+      imports: [VendorBrowse],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: new BehaviorSubject(convertToParamMap({})),
+            paramMap: new BehaviorSubject(params),
+            snapshot: { queryParamMap: convertToParamMap({}), paramMap: params },
+          },
+        },
+      ],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VendorBrowse);
+    await fixture.whenStable();
+    for (const req of httpMock.match((r) => r.url.includes('/api/vendors'))) req.flush([]);
+    // the page's own text (none written) and, on a category's page, its articles (none)
+    for (const req of httpMock.match(() => true)) req.flush(req.request.url.includes('/api/content') ? [] : null);
+    await fixture.whenStable();
+  }
+
+  /** The row as the browser would lay it out: this wide, holding this much, scrolled this far. */
+  function layout(clientWidth: number, scrollWidth: number, scrollLeft = 0): ReturnType<typeof vi.fn> {
+    const scrollTo = vi.fn();
+    Object.defineProperties(row(), {
+      clientWidth: { configurable: true, value: clientWidth },
+      scrollWidth: { configurable: true, value: scrollWidth },
+      scrollLeft: { configurable: true, value: scrollLeft },
+      scrollTo: { configurable: true, value: scrollTo },
+    });
+    measure?.();
+    fixture.detectChanges();
+    return scrollTo;
+  }
+
+  afterEach(() => {
+    httpMock.match(() => true);
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('shows every group as a link with its picture, after the tile for the whole catalog', async () => {
+    await open(null);
+    expect(tiles().map((a) => a.getAttribute('href'))).toEqual([
+      '/vendors',
+      '/sivrtseebi-da-kveba',
+      '/foto-da-video',
+      '/dekori-da-qvavilebi',
+      '/musika-da-gartoba',
+      '/torti-da-tkbileuli',
+      '/samosi',
+      '/aqsesuarebi',
+      '/silamaze-da-momzadeba',
+      '/saqortsilo-manqanebi',
+      '/skhva-momsakhurebebi',
+    ]);
+    // one picture per group (the first tile shows four of them), each with a name beside it
+    expect(tiles().map((a) => a.querySelectorAll('img').length)).toEqual([4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(tiles().every((a) => a.querySelector('.cat__group-name')!.textContent!.trim().length > 0)).toBe(true);
+    // the names carry the meaning: the pictures are silent for a screen reader
+    expect([...row().querySelectorAll('img')].every((img) => img.getAttribute('alt') === '')).toBe(true);
+  });
+
+  it('takes the pictures of the two groups whose files have an older name', async () => {
+    await open(null);
+    const src = (i: number) => tiles()[i].querySelector('img')!.getAttribute('src');
+    expect(src(1)).toBe('/media/cat/venues-300.webp');
+    expect(src(7)).toBe('/media/cat/rings-300.webp'); // accessories
+    expect(src(9)).toBe('/media/cat/transport-300.webp'); // wedding cars
+  });
+
+  it('marks the whole catalog as the chosen tile on /vendors', async () => {
+    await open(null);
+    expect(tiles().map((a) => a.getAttribute('aria-current'))).toEqual(['page', ...Array(10).fill(null)]);
+    expect(tiles()[0].classList.contains('is-on')).toBe(true);
+  });
+
+  it("marks a group's tile on its own page and on the page of one of its categories", async () => {
+    await open('foto-da-video');
+    expect(tiles().findIndex((a) => a.getAttribute('aria-current') === 'page')).toBe(2);
+    TestBed.resetTestingModule();
+    await open('floristi');
+    expect(tiles().findIndex((a) => a.getAttribute('aria-current') === 'page')).toBe(3);
+    expect(tiles().filter((a) => a.classList.contains('is-on')).length).toBe(1);
+  });
+
+  it('has no "next" ring while the whole row fits', async () => {
+    await open(null);
+    layout(1400, 1400);
+    expect(ring()).toBeNull();
+  });
+
+  it('moves a row that does not fit one step on, and from its end back to the start', async () => {
+    await open(null);
+    let scrollTo = layout(1000, 1400);
+    expect(ring()).not.toBeNull();
+    ring()!.click();
+    expect(scrollTo).toHaveBeenCalledWith({ left: 600, behavior: 'smooth' });
+
+    scrollTo = layout(1000, 1400, 400); // at its end
+    ring()!.click();
+    expect(scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' });
+  });
+
+  it('takes the ring away again when the window grows wide enough', async () => {
+    await open(null);
+    layout(1000, 1400);
+    expect(ring()).not.toBeNull();
+    layout(1400, 1400);
+    expect(ring()).toBeNull();
+  });
+});

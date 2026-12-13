@@ -19,17 +19,41 @@
       </form>
     </header>
 
-    <!-- The 8 groups (guide §4: categories switch the results in place). -->
-    <nav class="cat__groups" appChosenInView [attr.aria-label]="'vendors.groupsLabel' | translate">
+    <!-- The ten groups (guide §4: categories switch the results in place), one row of picture
+         tiles since 2026-12-13: each group's own picture from the home page's carousel in an
+         arch, its name under it. Before, ten plain words that broke onto a second row.
+         The pictures say nothing the names don't: their alt is empty. The first tiles load
+         with the page; the rest, off the screen's edge on a phone, when they come near. -->
+    <div class="cat__groups-wrap">
+    <nav #groupsRow class="cat__groups" appChosenInView [attr.aria-label]="'vendors.groupsLabel' | translate">
       <a class="cat__group" [routerLink]="groupPath(null)" [queryParams]="searchParams()" [class.is-on]="!group()"
         [attr.title]="'nav.g.vendors.i.all.d' | translate"
-        [attr.aria-current]="!group() ? 'page' : null">{{ 'vendors.allGroups' | translate }}</a>
-      @for (g of groups; track g) {
+        [attr.aria-current]="!group() ? 'page' : null">
+        <!-- every group at once: four of the pictures, small -->
+        <span class="cat__group-pic cat__group-pic--all">
+          @for (g of allPics; track g) {
+            <img [src]="groupPic(g)" alt="" width="300" height="400" decoding="async" />
+          }
+        </span>
+        <span class="cat__group-name">{{ 'vendors.allGroups' | translate }}</span>
+      </a>
+      @for (g of groups; track g; let i = $index) {
         <a class="cat__group" [routerLink]="groupPath(g)" [queryParams]="searchParams()" [class.is-on]="group() === g"
           [attr.title]="'nav.g.vendors.i.' + g + '.d' | translate"
-          [attr.aria-current]="group() === g ? 'page' : null">{{ 'catalog.groups.' + g | translate }}</a>
+          [attr.aria-current]="group() === g ? 'page' : null">
+          <span class="cat__group-pic">
+            <img [src]="groupPic(g)" alt="" width="300" height="400" decoding="async" [attr.loading]="i > 3 ? 'lazy' : null" />
+          </span>
+          <span class="cat__group-name">{{ 'catalog.groups.' + g | translate }}</span>
+        </a>
       }
     </nav>
+    <!-- A row too wide for the window scrolls sideways. A finger swipes it; a mouse has no way
+         to, so it gets the carousels' "next" ring, which starts over from the row's end. -->
+    @if (groupsScroll()) {
+      <app-car-arrow class="cat__groups-next" [label]="'vendors.groupsNext' | translate" (next)="groupsNext()" />
+    }
+    </div>
 
     @if (subtypes().length > 1) {
       <nav class="cat__subs" appChosenInView [attr.aria-label]="'catalog.groups.' + group() | translate">

@@ -100,3 +100,6 @@ Served as-is at `/media/...`.
   cars took transport on 2026-12-02. The source was a 1086×1448 WebP with transparent rounded
   corners; flattened on ivory `#FBF8F2` and saved as `other-1086.webp` (q82) and `other.webp`
   720×960 (q84).
+  2026-12-13: a third size, `name-300.webp` (300×400, q82, 6–18 kB), made from each
+  `name-1086.webp` with Pillow: the catalog's row of group tiles (`vendor-browse`). A picture
+  that is replaced needs all three files again.

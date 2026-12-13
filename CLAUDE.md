@@ -390,6 +390,34 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
     line on the profile and boxes in the dashboard; he took all three off. `STYLE_GROUPS` in
     `core/catalog.ts` is empty for that reason. What businesses ticked stays stored, so naming
     the groups there again brings all three back. Don't write "choose a style" in a catalog text.
+- **The catalog's groups are picture tiles (Beka, 2026-12-13).** Above the list the ten groups
+  were ten plain words that broke onto a second row; he sent alta.ge, The Knot, Zola and
+  dressup.ge as what he would rather have. Now they are one row of tiles (`.cat__groups` in
+  `vendor-browse`): the group's own picture from the home carousel in an arch, its name under it.
+  - The pictures are the carousel's, at 300px (`public/media/cat/<name>-300.webp`, 6–18 kB each;
+    `GROUP_PICS` in `vendor-browse.ts` names the two whose file is called otherwise). A new group
+    needs its picture in both sizes' places: the carousel's and this one. Their alt is empty: the
+    name beside each says it. „ყველა კატეგორია" is the first tile, four of the pictures small.
+  - The chosen tile has a thin charcoal ring and heavier letters (not gold: a state has to be
+    seen). A tile is a card, so it does not take the button press; a mouse over it zooms the
+    picture a little.
+  - All eleven share the row from about 1350px (a 1366px laptop) and grow with the window up to
+    140px. A tile is never narrower than its name's longest word needs („მომსახურებები"; a name
+    may use half of the gap at each side), so a name never breaks inside a word. Narrower than
+    that the row scrolls sideways and runs off the screen's edge: a finger swipes it, and a mouse
+    gets the carousels' "next" ring in the page's right margin (`app-car-arrow`, no fill, named
+    „მეტი კატეგორია"; from the row's end it goes back to the start). The ring is drawn only
+    after the browser has measured the row (`groupsScroll`), never by the server, and it never
+    stands past the window's edge (in a window under 1000px it would widen the whole page).
+  - The keyboard's focus ring goes round the arch, in the chosen ring's place, not round the
+    tile and its name.
+  - A custom property inside the row must not be called `--ring`: that is the site's focus ring
+    (`box-shadow: var(--ring)`), and a variable of that name there switched the ring off.
+  - From 1024px the search stands beside the lead text, not on a row of its own: the tiles are
+    about 100px taller than the words were, and this gives most of it back. The pills of the
+    group's categories and the filter chips under the tiles are as they were.
+  - Not taken: a left column with the category tree (alta.ge, dressup.ge). The filters are a row
+    of chips, and a column would need a second design for phones.
 - **What a venue also offers (Beka, 2026-12-11):** a profile's „ასევე სთავაზობს" row is two lists
   drawn as one. First the categories of its group the business ticked (`Vendor.AlsoOffers`, which
   also lists it on that category's page); catering reads „კვება და ქეითერინგი" there (`offerKey`
