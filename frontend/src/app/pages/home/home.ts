@@ -132,21 +132,40 @@ export class Home {
   /** 02 — the three planning steps, each a full-bleed photo + the step card (see-through on
    * every step). The slides rotate on their own once the stage has run (browser only, not
    * under reduced motion); the bottom labels switch directly. */
-  protected readonly startSlides: { key: string; img: string; srcset?: string; pos?: string; to: 'find' | 'organize' | 'day' }[] = [
-    // couple in a convertible under cypresses, b&w, portrait (Beka's photo 156.jpg);
+  protected readonly startSlides: {
+    key: string;
+    img: string;
+    srcset?: string;
+    /** Another file for screens taller than they are wide. */
+    tall?: string;
+    pos?: string;
+    to: 'find' | 'organize' | 'day';
+  }[] = [
+    // bride under a paper parasol in a park at dusk, string lights behind her and guests
+    // passing in a blur, colour, landscape (Beka's photo "wed 2.JPG", 2026-12-13; 1482×988 at
+    // source, kept at that size). She stands in the middle of the frame, so the step's
+    // see-through box frames her: wide screens show two thirds of the photo's height, and the
+    // crop puts her face in the box's empty top; tall screens show its whole height and the
+    // middle third of its width, which is her. On the pinned stage this photo loads with the
+    // page, under the hero's (about 185 kB).
+    // Tried first the same day: a tall photo of the couple by a red car (wed.JPG,
+    // `plan-define-3.webp` with its `-tall` copy; see public/media/README.md).
+    { key: 's1', img: '/media/plan-define-4.webp', pos: 'center top', to: 'organize' },
+    // couple in a convertible under cypresses, b&w, portrait (Beka's photo 156.jpg; the first
+    // step's photo until 2026-12-13. Beka put it in the middle that day: the one
+    // black-and-white photo between two in colour);
     // the couple sits low in the frame, so wide screens anchor the crop there. The 1200px
     // copy is what phones load and the 1600px one most laptops (269 kB; the 2400px original
-    // is 855 kB, and on the pinned stage this photo loads with the page, under the hero's).
+    // is 855 kB).
     {
-      key: 's1',
+      key: 's2',
       img: '/media/plan-define-2.webp',
       srcset: '/media/plan-define-2-1200.webp 1200w, /media/plan-define-2-1600.webp 1600w, /media/plan-define-2.webp 2400w',
       pos: 'center 78%',
-      to: 'organize',
+      to: 'find',
     },
-    { key: 's2', img: img('photo-1583939003579-730e3918a45a', 2400), to: 'find' },
-    // Beka's photo (OneDrive Desktop/9411badc...jpg), portrait, 1067 px wide source
-    { key: 's3', img: '/media/plan-details-3.webp', pos: 'center 55%', to: 'day' },
+    // a couple kissing under thrown petals (Unsplash; the second step's photo until 2026-12-13)
+    { key: 's3', img: img('photo-1583939003579-730e3918a45a', 2400), to: 'day' },
   ];
   protected readonly slide = signal(0);
   /** True from the first scroll on: the photos of steps 2 and 3 join the page, and on the stacked

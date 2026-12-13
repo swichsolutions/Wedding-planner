@@ -32,6 +32,9 @@
               <source media="(max-width: 1023.98px), (max-height: 599.98px)"
                 srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
             }
+            @if (s.tall) {
+              <source media="(orientation: portrait)" type="image/webp" [attr.srcset]="s.tall" />
+            }
             <img class="start__bg" [class.is-active]="slide() === i" [attr.data-i]="i" draggable="false" [src]="s.img" [attr.srcset]="s.srcset ?? null"
               sizes="100vw" [alt]="'home.start.' + s.key + '.photoAlt' | translate" loading="lazy" fetchpriority="low" decoding="async"
               [style.object-position]="s.pos ?? null" />

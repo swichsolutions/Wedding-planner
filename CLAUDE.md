@@ -519,8 +519,9 @@ condensation — where it disagrees, BUILD-PLAN wins. Check new pages and nav ch
   server-rendered, and the server can't see who is signed in. Never branch it on auth.
   Its sections, in order (2026-11-12 review): hero → "საიდან დავიწყო?" (three steps) →
   categories → organizer → day schedules → FAQ → final call. The first two share one stage:
-  on the first scroll the hero photo fades into the second section's photo (the couple in
-  the car), the hero's words give way to "საიდან დავიწყო?" with its button and step pills,
+  on the first scroll the hero photo fades into the second section's photo (the bride under
+  a parasol in the park since 2026-12-13; the black-and-white couple in the car, first until
+  then, is the middle step's photo now, between two in colour), the hero's words give way to "საიდან დავიწყო?" with its button and step pills,
   and the box in the middle of the hero becomes the first step's card
   (`core/scroll-stage.directive.ts`; pinned from 1024px, two plain blocks below). The box is
   see-through on every step. Tried and rejected by Beka on 2026-11-12: the hero photo

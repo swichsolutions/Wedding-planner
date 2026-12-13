@@ -245,21 +245,21 @@
         "title": "Define the main details",
         "value": "Date, budget, guests",
         "sub": "Start planning",
-        "photoAlt": "A couple in a convertible on a cypress-lined road"
+        "photoAlt": "A bride with a parasol in a park under string lights, guests moving around her"
       },
       "s2": {
         "label": "Choose",
         "title": "Choose the services you want",
         "value": "Venue, photographer, music",
         "sub": "See the catalog",
-        "photoAlt": "A couple kissing while guests throw flower petals"
+        "photoAlt": "A couple in a convertible on a cypress-lined road"
       },
       "s3": {
         "label": "Plan",
         "title": "Plan the wedding day",
         "value": "Schedule, tasks, payments",
         "sub": "Day schedule",
-        "photoAlt": "A hall decorated for a wedding, with a vaulted ceiling and a dance floor"
+        "photoAlt": "A couple kissing while guests throw flower petals"
       }
     },
     "find": {

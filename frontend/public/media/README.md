@@ -29,10 +29,32 @@ Served as-is at `/media/...`.
   (webp q70), starting on the poster's frame. ~0.85 MB, fetched the same way.
 - `gold-ring.webp` — its poster: the centre 1080×1080 of the frame at 3.6 s, 720 px, transparent
   (webp q86). Shown first, and on its own under reduced motion.
-- `plan-details-3.webp` — background of the third "საიდან დავიწყო?" slide
-  ("დაგეგმე დეტალები"), referenced from `startSlides` in `home.ts`. Beka's own
+- `plan-define-4.webp` — background of the first "საიდან დავიწყო?" slide
+  ("განსაზღვრე მთავარი დეტალები") since 2026-12-13, referenced from `startSlides` in
+  `home.ts`, and what the hero photo (`hero-wide` / `hero-tall`) fades into on the first
+  scroll. A bride under a paper parasol in a park at dusk, string lights behind her, guests
+  passing in a blur; colour, landscape (Beka's own photo, OneDrive Desktop/wed 2.JPG),
+  1482×988 at source and kept at that size (Pillow, webp q80, 171 kB). Crop anchored at
+  `center top`: on wide screens the bottom third is lost, her face sits in the top of the
+  step's box and the heading's text stays over the dark trees, clear of the parasol; tall
+  screens show the middle third of its width, which is her.
+- `plan-define-3.webp` — not used: the first photo tried for that slide the same day, before
+  "wed 2". Bride and groom by a red convertible under tall trees, in colour, portrait
+  (Beka's own photo, OneDrive Desktop/wed.JPG), only 659×988 at source. Filling a wide
+  screen left a third of its height ("it's cropped", Beka), so this file is a 2880×1200
+  picture made with Pillow (webp q84, 111 kB): the WHOLE photo at full height in the middle
+  (800 px wide), and to each side the photo mirrored at its own edge, so the scene carries
+  on, going out of focus within about 230 px (blur 14, then 95: nearer than that a second
+  couple could be made out) and a little darker. To change the photo, build the file the
+  same way; a larger original would also be sharper.
+- `plan-define-3-tall.webp` — not used either: the same photo alone, for screens taller than
+  they are wide (a slide's `tall` in `home.ts`): 60 px cut from its left so the groom stays whole on a
+  phone, then twice the size (1198×1976, Lanczos, webp q84, 155 kB).
+- `plan-details-3.webp` — not used since 2026-12-13, kept for now; before that the
+  background of the third "საიდან დავიწყო?" slide. The decorated hall with a vaulted
+  ceiling, Beka's own
   photo (OneDrive Desktop/9411badc3c9c0017093c677b8c55a4cb.jpg), portrait, only
-  1067×1534 at source so kept at that size (webp q82). Crop anchored at
+  1067×1534 at source so kept at that size (webp q82). Its crop was anchored at
   `center 55%` on wide screens.
 - `plan-details-2.webp` — the photo panel of the plan-setup page (`/planning/start`,
   `pages/planning/plan-start.html`, since 2026-11-12): the glass-conservatory aisle, with
@@ -40,10 +62,12 @@ Served as-is at `/media/...`.
   Desktop/dae9be358096f0a0760c85a0d7aeed18.jpg).
 - `plan-details.webp` — the previous third-slide photo, kept for now. Beach
   ceremony aisle (Pexels, asadphoto 169189), 2400 px wide.
-- `plan-define-2.webp` — background of the first "საიდან დავიწყო?" slide
-  ("განსაზღვრე შენი ქორწილი"), referenced from `startSlides` in `home.ts`. Since
-  2026-11-12 it is also what the hero photo (`hero-wide` / `hero-tall`) fades into on the
-  first scroll.
+- `plan-define-2.webp` — background of the second "საიდან დავიწყო?" slide
+  ("შეარჩიე სასურველი სერვისები") since 2026-12-13, referenced from `startSlides` in
+  `home.ts`: Beka wanted the one black-and-white photo in the middle, between two in colour.
+  Until then it was the first slide's photo, and from 2026-11-12 what the hero photo faded
+  into on the first scroll. The second slide's earlier photo (Unsplash, a couple kissing
+  under thrown petals) is the third slide's now.
 - `plan-define-2-1200.webp` — the same photo at 1200 px wide (Pillow, webp q82, ~178 kB
   against 855 kB): what phones load, through the slide's `srcset` in `home.ts`.
   Black-and-white couple in a convertible under cypresses, portrait
