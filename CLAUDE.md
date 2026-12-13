@@ -386,6 +386,10 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   - A control drawn under an invisible one (the chip's drawing under its button) must not sit
     above it when it shrinks on a press: give the control its own `z-index`, or the press ends
     on the drawing and never becomes a click.
+  - There is no „სტილი" filter (Beka, 2026-12-13). Photo/video and decor had one, with a „სტილი"
+    line on the profile and boxes in the dashboard; he took all three off. `STYLE_GROUPS` in
+    `core/catalog.ts` is empty for that reason. What businesses ticked stays stored, so naming
+    the groups there again brings all three back. Don't write "choose a style" in a catalog text.
 - **What a venue also offers (Beka, 2026-12-11):** a profile's „ასევე სთავაზობს" row is two lists
   drawn as one. First the categories of its group the business ticked (`Vendor.AlsoOffers`, which
   also lists it on that category's page); catering reads „კვება და ქეითერინგი" there (`offerKey`

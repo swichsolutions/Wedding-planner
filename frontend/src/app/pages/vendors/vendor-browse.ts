@@ -27,12 +27,14 @@ import {
   groupOf,
   groupPath,
   isCategory,
+  STYLE_GROUPS,
   stylesFor,
 } from '../../core/catalog';
 import { LanguageService } from '../../i18n/language.service';
 import { formatGel } from '../../core/money';
 import { VendorInvite } from '../../components/vendor-invite/vendor-invite';
 import { ChosenInView } from '../../core/chosen-in-view.directive';
+import { OpenCard } from '../../core/open-card.directive';
 import { ContentCard } from '../../components/content-card/content-card';
 import { CatalogTextService } from '../../core/catalog-text.service';
 import { FaqItem } from '../../core/catalog-text.models';
@@ -76,7 +78,7 @@ const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter
  */
 @Component({
   selector: 'app-vendor-browse',
-  imports: [NgTemplateOutlet, TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView, FilterChip],
+  imports: [NgTemplateOutlet, TranslatePipe, VendorCard, RouterLink, VendorInvite, ContentCard, ChosenInView, FilterChip, OpenCard],
   host: { class: 'theme-brand' },
   templateUrl: './vendor-browse.html',
   styleUrl: './vendor-browse.scss',
@@ -114,7 +116,9 @@ export class VendorBrowse {
       city: p.get('city') ?? undefined,
       region: p.get('region') ?? undefined,
       maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : undefined,
-      styles: csv(p.get('styles')),
+      // no group offers styles now (catalog.ts): an old link's ?styles= must not narrow the list
+      // with no chip on the page to show for it
+      styles: STYLE_GROUPS.length ? csv(p.get('styles')) : undefined,
       guests: p.get('guests') ?? undefined,
       setting: p.get('setting') ?? undefined,
       venueType: p.get('venueType') ?? undefined,

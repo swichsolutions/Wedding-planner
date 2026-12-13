@@ -363,24 +363,176 @@
   }
 }
 
+// The questions are cards that open in their own place (core/open-card.directive.ts moves the
+// height; without scripts each is the browser's own <details>). Drawn in the filter chips'
+// language: white, a fine edge, nothing filled; the open one has the dark edge and its mark
+// turns dark. Each card carries its number (a CSS counter, so the markup stays the question
+// and its answer).
+// From 1024px the heading stands beside its cards: a wide screen gets a second column, not an
+// empty half.
+// The questions stand on a band of their own, ivory-deep from one edge of the window to the
+// other (as the home page's day schedules do). On the white page they came straight after the
+// businesses' cards, and nobody could tell where the list ended (Beka, 2026-12-12). The fill
+// reaches the window's edges by its shadow, so the content keeps the container's width and the
+// page gets no sideways scroll.
+.cat__more--faq {
+  margin-top: var(--space-16);
+  padding-block: var(--space-12);
+  background: var(--paper-deep);
+  box-shadow: 0 0 0 100vmax var(--paper-deep);
+  clip-path: inset(0 -100vmax);
+
+  @include bp.respond-to(md) {
+    margin-top: var(--space-20);
+    padding-block: var(--space-16);
+  }
+
+  @include bp.respond-to(lg) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: var(--space-10);
+    align-items: start;
+
+    .cat__h2 {
+      margin: 0;
+    }
+  }
+}
+
 .cat__faq {
+  display: grid;
+  gap: var(--space-2);
   max-width: 46rem;
-  border-top: 1px solid var(--paper-deep);
+  counter-reset: faq;
+
+  @include bp.respond-to(lg) {
+    max-width: 56rem;
+  }
 }
 
 .cat__faq-item {
-  border-bottom: 1px solid var(--paper-deep);
+  --faq-pad: var(--space-4);
+  --faq-num: 1.5rem; // the number's column
+  --faq-gap: var(--space-2);
+  --faq-inset: 0rem; // how far the answer stands in from the number
 
-  summary {
-    padding: var(--space-3) 0;
-    font-weight: 500;
-    cursor: pointer;
+  counter-increment: faq;
+  border: 1px solid var(--paper-line-strong);
+  border-radius: var(--radius-xl);
+  background: #fff;
+  transition: border-color var(--dur-fast) var(--ease-out);
+
+  @include bp.respond-to(md) {
+    --faq-pad: var(--space-5);
+    --faq-num: 1.75rem;
+    --faq-gap: var(--space-4);
+    --faq-inset: calc(var(--faq-num) + var(--faq-gap));
   }
 
+  // `is-closing`: the card is on its way back, and looks closed from the first moment of it
+  &[open]:not(.is-closing) {
+    border-color: var(--ink);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--ink);
+
+      .cat__faq-mark {
+        border-color: var(--ink);
+      }
+    }
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: var(--faq-num) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--faq-gap);
+    min-height: 64px;
+    padding: var(--space-3) var(--faq-pad);
+    border-radius: inherit;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // 01, 02 …: quiet, and never read out (the list's order says the same)
+    &::before {
+      content: counter(faq, decimal-leading-zero);
+      font-size: var(--fs-caption);
+      font-weight: var(--fw-medium);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--ink-500);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--ring);
+    }
+  }
+
+  // from 768px the answer starts under the question; a phone has no width to give away
   p {
-    margin: 0 0 var(--space-3);
+    max-width: calc(38rem + var(--faq-pad) + var(--faq-inset));
+    margin: 0;
+    padding: 0 var(--faq-pad) var(--space-5) calc(var(--faq-pad) + var(--faq-inset));
     font-size: var(--fs-small);
-    line-height: 1.55;
+    line-height: 1.6;
     color: var(--ink-700);
+
+    @include bp.respond-to(md) {
+      font-size: var(--fs-ui);
+    }
+  }
+}
+
+.cat__faq-q {
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+}
+
+// A plus in a ring; its upright bar lies down as the card opens, leaving a minus, and the ring
+// fills with the text colour.
+.cat__faq-mark {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--paper-line-strong);
+  border-radius: 50%;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.75px);
+    left: calc(50% - 6px);
+    width: 12px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: rotate var(--dur-slide) var(--ease-out);
+  }
+
+  &::after {
+    rotate: 90deg;
+  }
+
+  .cat__faq-item[open]:not(.is-closing) & {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+
+    &::after {
+      rotate: 0deg;
+    }
   }
 }

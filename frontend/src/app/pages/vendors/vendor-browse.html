@@ -199,12 +199,16 @@
       </section>
     }
     @if (faqs().length) {
-      <section class="cat__more" aria-labelledby="cat-faq-h">
+      <section class="cat__more cat__more--faq" aria-labelledby="cat-faq-h">
         <h2 id="cat-faq-h" class="cat__h2">{{ 'vendors.faqTitle' | translate }}</h2>
         <div class="cat__faq">
           @for (f of faqs(); track f.q) {
-            <details class="cat__faq-item">
-              <summary>{{ f.q }}</summary>
+            <!-- a card that opens in its own place (core/open-card.directive.ts); its number is drawn by CSS -->
+            <details class="cat__faq-item" appOpenCard>
+              <summary>
+                <span class="cat__faq-q">{{ f.q }}</span>
+                <span class="cat__faq-mark" aria-hidden="true"></span>
+              </summary>
               <p>{{ f.a }}</p>
             </details>
           }

@@ -304,11 +304,11 @@
                 </dd>
               </div>
             }
-            @if (v.styles.length) {
+            @if (styles(v).length) {
               <div class="facts__row">
                 <dt>{{ 'profile.styles' | translate }}</dt>
                 <dd>
-                  @for (s of v.styles; track s; let last = $last) {
+                  @for (s of styles(v); track s; let last = $last) {
                     {{ 'catalog.styles.' + s | translate }}@if (!last) {, }
                   }
                 </dd>

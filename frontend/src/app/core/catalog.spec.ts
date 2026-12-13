@@ -84,11 +84,8 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
     expect(defaultUnit(undefined)).toBe('event');
   });
 
-  it('offers styles to photo/video and decor only; documentary to photo/video only', () => {
-    expect(stylesFor('photo')).toContain('documentary');
-    expect(stylesFor('decor')).not.toContain('documentary');
-    expect(stylesFor('decor').length).toBeGreaterThan(0);
-    expect(stylesFor('cake')).toEqual([]);
+  it('offers styles to no group (taken off photo/video and decor on 2026-12-13)', () => {
+    for (const g of GROUPS) expect(stylesFor(g)).toEqual([]);
   });
 });
 

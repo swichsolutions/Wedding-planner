@@ -26,7 +26,7 @@ import { Subject, catchError, map, merge, of, switchMap } from 'rxjs';
 
 import { fitTitle, seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
-import { REGIONS, SERVICE_FEATURES, categoryKey, offerKey, servicesAmong } from '../../core/catalog';
+import { REGIONS, SERVICE_FEATURES, categoryKey, groupOf, offerKey, servicesAmong, stylesFor } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
@@ -801,8 +801,19 @@ export class VendorProfile implements OnDestroy {
   /** The profile's facts block has something to show (region, venue facts, styles…). */
   protected hasDetails(v: Vendor): boolean {
     if (v.floorPlanUrl) return true; // a venue with only its floor plan still gets the section
-    return !!(v.region || v.servedRegions.length || v.alsoOffers.length || v.styles.length ||
+    return !!(v.region || v.servedRegions.length || v.alsoOffers.length || this.styles(v).length ||
       v.features.length || v.capacityMax || v.setting || v.venueType);
+  }
+
+  /**
+   * The styles the „სტილი" line shows: only what the business's group still offers. No group does
+   * since 2026-12-13 (`STYLE_GROUPS` in core/catalog.ts), so a profile shows none, though the
+   * styles ticked before are still stored.
+   */
+  protected styles(v: Vendor): string[] {
+    const group = groupOf(v.categorySlug);
+    const offered = group ? stylesFor(group) : [];
+    return v.styles.filter((s) => offered.includes(s));
   }
 
   /**

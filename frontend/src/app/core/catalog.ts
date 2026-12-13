@@ -72,9 +72,16 @@ export const REGIONS = [
 export type PriceUnit = 'event' | 'guest' | 'hour' | 'kg' | 'item';
 export const PRICE_UNITS: PriceUnit[] = ['event', 'guest', 'hour', 'kg', 'item'];
 
-/** Styles (P3) — photo/video and decor only; "documentary" is photo/video only. */
+/**
+ * Styles (P3): "documentary" is photo/video only.
+ * No group offers them since 2026-12-13 (Beka): photo/video and decor had the „სტილი" filter, the
+ * profile's „სტილი" line and the dashboard's boxes, and he took all three off. The list is empty
+ * for that reason, not by mistake. What businesses ticked stays stored (the API keeps it and the
+ * dashboard sends it back unchanged), so putting 'photo' and 'decor' back here brings all three
+ * back with their answers.
+ */
 export const STYLES = ['classic', 'modern', 'minimalist', 'rustic', 'traditional', 'romantic', 'boho', 'documentary'];
-export const STYLE_GROUPS: GroupKey[] = ['photo', 'decor'];
+export const STYLE_GROUPS: GroupKey[] = [];
 export const stylesFor = (group: GroupKey): string[] =>
   STYLE_GROUPS.includes(group) ? STYLES.filter((s) => s !== 'documentary' || group === 'photo') : [];
 
