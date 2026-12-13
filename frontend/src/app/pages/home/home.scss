@@ -221,7 +221,10 @@
   &__copy {
     grid-area: 1 / 1;
     justify-self: stretch;
-    align-self: start;
+    // stacked, it is as tall as the hero's screen, so the frame under the words can stand
+    // by the photo's arch (the pinned stage places the words itself and draws no frame)
+    align-self: stretch;
+    position: relative; // the wide windows' frame is placed against it (below)
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -238,6 +241,77 @@
 
     > :nth-child(2) { animation-delay: 120ms; }
     > :nth-child(3) { animation-delay: 260ms; }
+    > :nth-child(4) { animation-delay: 400ms; }
+  }
+
+  // The stacked layout's frame: the first step's card drawn a second time, round the arch
+  // (see the template). The arch is at a fixed share of the photo's height on a phone
+  // (53% to 73%: the tall render covers the screen by its height), so the frame is placed
+  // and sized from the screen's height: its foot at 80%, its top a little above the arch.
+  // Where the words above leave less room than that, it stands right under the button, and
+  // is then no taller than the room left above the browser's bars (the SMALLEST screen
+  // height, less the 26rem the words, a gap and a margin take: on an iPhone in Safari the
+  // bars cover 80px of the largest height, and the frame's foot went to their very edge).
+  &__frame {
+    --frame-h: clamp(12.5rem, min(35vh, 62vw * 1.25, 100vh - 26rem), 24rem);
+    --frame-h: clamp(12.5rem, min(35lvh, 62vw * 1.25, 100svh - 26rem), 24rem);
+    flex: none;
+    align-self: center;
+    container-type: inline-size; // its words are sized as the steps' cards' are (cqi)
+    display: grid;
+    grid-template-rows: 1fr auto 1fr;
+    width: calc(var(--frame-h) * 0.8); // 4:5, as the steps' cards
+    height: var(--frame-h);
+    margin-top: auto;
+    margin-bottom: 20vh;
+    margin-bottom: 20lvh;
+    padding: 0.875rem;
+    border: 1px solid #fff;
+    border-radius: 14px;
+    text-align: center;
+    text-shadow: 0 1px 12px rgba(34, 30, 32, 0.6);
+
+    // A wide window that is not pinned (a computer's window drawn narrower than 1024px, a
+    // tablet held sideways, or a browser that cannot pin): the frame is the pinned stage's
+    // box at rest, the same place, size and letters (--box-w, --box-top, --box-bottom,
+    // --box-shift: beside the words, not under them). Beka, 2026-12-13: narrowing a window
+    // past 1024px, the small frame under the words read as the box jumping to the left.
+    // The photo is the wide render here, whose arch is taller than the phone's.
+    @media (min-width: 768px) and (orientation: landscape) {
+      position: absolute;
+      top: var(--box-top);
+      bottom: var(--box-bottom);
+      left: 50%;
+      // (centred, as the phone's frame is, an absolute box would shrink to its words
+      // instead of filling top to bottom: the same trap as the pinned stage's card)
+      align-self: stretch;
+      width: var(--box-w);
+      height: auto;
+      margin: 0 0 0 calc(var(--box-w) / -2 + var(--box-shift));
+      padding: 1.25rem;
+      border-radius: 24px;
+
+      // (the pinned box's letters are a share of its whole width; here the share is of the
+      // width inside the padding and the border, 42px less, so that part is added back)
+      .start__card-label {
+        font-size: clamp(0.9375rem, 5.2cqi + 2.2px, 1.5rem);
+      }
+
+      .start__card-value {
+        font-size: clamp(1.125rem, 7.8cqi + 3.3px, 2.75rem);
+      }
+    }
+
+    // a screen too short for the words and the frame together (a small phone with the
+    // browser's bars out, a phone held sideways): the words alone, as before
+    @media (max-height: 619.98px) {
+      display: none;
+    }
+  }
+
+  // room between the button and the frame where the frame has to stand right under it
+  &__copy .pill-cta {
+    margin-bottom: var(--space-6);
   }
 
   // Measured from revolut.com's hero: 88.7px / 500 / lh 1 / ls -0.024em at 1504px wide,
@@ -582,6 +656,15 @@
       top: calc(var(--hdr-h) + 48px);
       z-index: 3;
       padding-top: 0;
+    }
+
+    // the real card stands in the hero here
+    .hero__frame {
+      display: none;
+    }
+
+    .hero__copy .pill-cta {
+      margin-bottom: 0;
     }
 
     // The steps' words: between the bar and the card, centred. Sized from the screen

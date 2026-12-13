@@ -524,7 +524,15 @@ condensation — where it disagrees, BUILD-PLAN wins. Check new pages and nav ch
   then, is the middle step's photo now, between two in colour), the hero's words give way to "საიდან დავიწყო?" with its button and step pills,
   and the box in the middle of the hero becomes the first step's card
   (`core/scroll-stage.directive.ts`; pinned from 1024px, two plain blocks below). The box is
-  see-through on every step. Tried and rejected by Beka on 2026-11-12: the hero photo
+  see-through on every step. On phones the steps' cards are a screen lower, so the hero there
+  draws its own copy of the first step's box round the arch in the photo (`.hero__frame`,
+  Beka, 2026-12-13: without it the phone's first screen looked empty). It is a picture of
+  the card, not a link (a tap that scrolled to the steps was tried and dropped the same
+  day: the box does nothing on a computer either). On a phone it stands under the words,
+  placed and sized from the screen's height; in a wide window that is not pinned (a
+  computer's window under 1024px, from 768px) it is the pinned box at rest, the same place,
+  size and letters, so narrowing a window does not move it. Not drawn on a screen under
+  620px tall. Tried and rejected by Beka on 2026-11-12: the hero photo
   shrinking into the box and staying there as the first step's picture (a small photo over a
   different background, while the other steps' boxes were see-through).
 - Header (2026-11-12 review): the three menus start right after the logo, and every dropdown

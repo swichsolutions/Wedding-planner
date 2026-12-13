@@ -72,6 +72,20 @@
         [attr.title]="(heroCta().link === '/signup' ? 'nav.startTitle' : heroCta().key) | translate">
         <span>{{ heroCta().key | translate }}</span>
       </a>
+      <!-- The stacked layout's own frame (phones, small windows; Beka, 2026-12-13: without the
+           box the phone's first screen looked empty beside the desktop's). There the steps'
+           cards live a screen lower, so this is a second drawing of the first step's card,
+           without its pill, round the arch in the photo. It is a picture of the card and
+           nothing more: not a link (a tap that scrolled to the steps was tried the same day
+           and dropped: the box on the pinned stage does nothing either), and kept from screen
+           readers, which read the same words in the steps right after. On the pinned stage it
+           is not drawn: the real card stands in the hero there. -->
+      <div class="hero__frame" aria-hidden="true">
+        <span class="start__card-main">
+          <span class="start__card-label">{{ 'home.start.' + startSlides[0].key + '.title' | translate }}</span>
+          <span class="start__card-value">{{ 'home.start.' + startSlides[0].key + '.value' | translate }}</span>
+        </span>
+      </div>
     </div>
 
     <!-- The hero's scroll arrow. It comes right after the hero's words in the page so the
