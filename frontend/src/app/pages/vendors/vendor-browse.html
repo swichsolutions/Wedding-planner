@@ -115,6 +115,12 @@
             (picked)="setFilter('styles', $event)" />
         }
 
+        @if (showDriver()) {
+          <!-- a car rental's two boxes, one answer here: a rental with both is found under either -->
+          <app-filter-chip name="driver" [label]="'vendors.driver' | translate" [anyLabel]="'vendors.anyDriver' | translate"
+            [options]="driverOptions()" [value]="driver()" (picked)="setDriver($event)" />
+        }
+
         @for (f of primaryFeatures(); track f) {
           <ng-container [ngTemplateOutlet]="toggle" [ngTemplateOutletContext]="{ $implicit: f }" />
         }

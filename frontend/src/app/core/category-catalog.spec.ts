@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { CATEGORIES, CATEGORY_SERVICES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES, categoryKey, offerKey } from './catalog';
+import { CATEGORIES, CATEGORY_EXTRAS, CATEGORY_SERVICES, FEATURES, GROUPS, GROUP_SLUGS, VENUE_TYPES, categoryKey, offerKey } from './catalog';
 
 /**
  * The API keeps its own copy of the category list (CategoryCatalog.cs, synced into the database
@@ -111,6 +111,18 @@ describe('the API’s other per-group lists', () => {
     expect(services).toEqual(CATEGORY_SERVICES);
     // and the save goes through that list, not the group's alone
     const save = backend('WeddingPlanner.Api/Controllers/VendorDashboardController.cs');
-    expect(save).toContain('CatalogRules.Clean(dto.Features, CatalogRules.AllowedFor(group, v.Category.Slug))');
+    expect(save).toContain('CatalogRules.Clean(dto.Features, CatalogRules.AllowedFor(group, v.Category.Slug, v.AlsoOffers))');
+  });
+
+  // A car rental's driver (2026-12-14): allowed for the same category, and a filter of the list.
+  it('let the same categories tick the same extras as the site, and filter by them (CatalogRules.CategoryExtras)', () => {
+    const code = backend('WeddingPlanner.Api/CatalogRules.cs');
+    const extras = Object.fromEntries(
+      Object.entries(dictionary(code, 'CategoryExtras')).map(([k, v]) => [k, [...v.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1])]),
+    );
+    expect(extras).toEqual(CATEGORY_EXTRAS);
+    expect(code).toContain('Concat(CategoryExtras.Values.SelectMany(f => f))');
+    const list = backend('WeddingPlanner.Api/Controllers/VendorsController.cs');
+    expect(list).toContain('CatalogRules.Clean(features?.Split(\',\'), CatalogRules.FilterFeatures)');
   });
 });

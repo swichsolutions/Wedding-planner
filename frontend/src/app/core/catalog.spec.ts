@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CATEGORIES,
+  CATEGORY_EXTRAS,
   CATEGORY_SERVICES,
+  DRIVER_CATEGORY,
+  DRIVER_OPTIONS,
   CITIES,
   FEATURES,
   GROUPS,
@@ -17,6 +20,7 @@ import {
   categoryKey,
   cityName,
   defaultUnit,
+  extrasFor,
   extrasIn,
   featuresFor,
   groupOf,
@@ -55,6 +59,7 @@ describe('catalog taxonomy (PROPOSALS.md P1–P5)', () => {
       ...STYLES.map((s) => `catalog.styles.${s}`),
       ...Object.values(FEATURES).flat().map((f) => `catalog.features.${f}`),
       ...Object.values(CATEGORY_SERVICES).flat().map((f) => `catalog.features.${f}`),
+      ...Object.values(CATEGORY_EXTRAS).flat().map((f) => `catalog.features.${f}`),
       ...PRICE_UNITS.map((u) => `catalog.units.${u}`),
       ...SETTINGS.map((s) => `catalog.settings.${s}`),
       ...VENUE_TYPES.map((v) => `catalog.venueTypes.${v}`),
@@ -235,11 +240,45 @@ describe('sound and lighting for a rental and a band (2026-12-11)', () => {
   });
 
   it('leaves every other category with its group’s features, a venue’s six included', () => {
-    for (const c of CATEGORIES.filter((x) => !(x.slug in CATEGORY_SERVICES))) {
+    for (const c of CATEGORIES.filter((x) => !(x.slug in CATEGORY_SERVICES) && !(x.slug in CATEGORY_EXTRAS))) {
       expect(featuresFor(c.slug), c.slug).toEqual(FEATURES[c.group]);
     }
     expect(featuresFor('darbazi')).toEqual(['accommodation', 'parking', 'staff', 'lighting', 'sound', 'coordinator']);
     expect(featuresFor('no-such-category')).toEqual([]);
+  });
+});
+
+// A car rental says whether its cars come with a driver, without one, or both (Beka, 2026-12-14):
+// two boxes, since a box left empty must mean "not offered", never "the other one".
+describe('a car’s driver (2026-12-14)', () => {
+  it('asks the cars’ category alone, with two boxes', () => {
+    expect(CATEGORY_EXTRAS).toEqual({ transporti: ['withDriver', 'selfDrive'] });
+    expect(DRIVER_CATEGORY).toBe('transporti');
+    expect(DRIVER_OPTIONS).toEqual(['withDriver', 'selfDrive']);
+    for (const c of CATEGORIES) {
+      expect(featuresFor(c.slug).includes('withDriver'), c.slug).toBe(c.slug === 'transporti');
+    }
+  });
+
+  it('names them in Georgian and English', () => {
+    expect(DRIVER_OPTIONS.map((f) => t(ka, `catalog.features.${f}`))).toEqual(['მძღოლით', 'მძღოლის გარეშე']);
+    expect(DRIVER_OPTIONS.map((f) => t(en, `catalog.features.${f}`))).toEqual(['With a driver', 'Without a driver']);
+    expect(t(ka, 'vendors.driver')).toBe('მძღოლი');
+    expect(t(en, 'vendors.driver')).toBe('Driver');
+  });
+
+  it('keeps them among the extras, not the services', () => {
+    expect(servicesAmong(DRIVER_OPTIONS)).toEqual([]);
+    expect(extrasFor('transporti')).toEqual(['withDriver', 'selfDrive']);
+  });
+
+  it('asks car decoration only once it also offers cars', () => {
+    expect(extrasFor('manqanis-gaformeba')).toEqual([]);
+    expect(extrasFor('manqanis-gaformeba', ['transporti'])).toEqual(['withDriver', 'selfDrive']);
+  });
+
+  it('leaves every other category’s extras as its group’s', () => {
+    for (const c of CATEGORIES.filter((x) => x.slug !== 'transporti')) expect(extrasFor(c.slug), c.slug).toEqual(extrasIn(c.group));
   });
 });
 

@@ -270,7 +270,7 @@ public class VendorDashboardController : ControllerBase
             ? CatalogRules.Clean(dto.Styles, CatalogRules.Styles)
                 .Where(s => s != "documentary" || group == "photo").ToList()
             : new List<string>();
-        v.Features = CatalogRules.Clean(dto.Features, CatalogRules.AllowedFor(group, v.Category.Slug));
+        v.Features = CatalogRules.Clean(dto.Features, CatalogRules.AllowedFor(group, v.Category.Slug, v.AlsoOffers));
 
         v.CapacityMin = isVenue ? dto.CapacityMin : null;
         v.CapacityMax = isVenue ? dto.CapacityMax : null;

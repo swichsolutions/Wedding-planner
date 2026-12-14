@@ -29,7 +29,7 @@ import {
   VENUE_TYPES,
   categoriesIn,
   defaultUnit,
-  extrasIn,
+  extrasFor,
   featuresFor,
   groupOf,
   offerKey,
@@ -227,10 +227,15 @@ export class Dashboard {
     const slug = this.vendor()?.categorySlug;
     return slug ? servicesAmong(featuresFor(slug)) : [];
   });
-  /** The features left for „დამატებით". */
+  /**
+   * The features left for „დამატებით": the group's, then the category's own (a car rental's
+   * „მძღოლით" and „მძღოლის გარეშე", 2026-12-14), and those of a category ticked as also offered,
+   * so the boxes come and go with that tick. One left ticked behind a hidden box is dropped by the
+   * API on save.
+   */
   protected readonly groupFeatures = computed(() => {
-    const g = this.group();
-    return g ? extrasIn(g) : [];
+    const slug = this.vendor()?.categorySlug;
+    return slug ? extrasFor(slug, this.alsoOffers()) : [];
   });
   protected readonly defaultUnit = computed(() => defaultUnit(this.group() ?? undefined));
   /**

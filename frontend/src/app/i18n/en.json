@@ -739,7 +739,9 @@
       "delivery": "Delivery",
       "sale": "For sale",
       "rental": "For rent",
-      "comesToYou": "Comes to you"
+      "comesToYou": "Comes to you",
+      "withDriver": "With a driver",
+      "selfDrive": "Without a driver"
     },
     "offers": {
       "catering": "Food & catering"
@@ -1608,6 +1610,8 @@
     "anySetting": "Any",
     "venueType": "Venue type",
     "anyVenueType": "Any",
+    "driver": "Driver",
+    "anyDriver": "Any",
     "sort": "Sort",
     "sortShort": {
       "price_asc": "Low to high",

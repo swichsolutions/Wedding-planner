@@ -26,7 +26,7 @@ import { Subject, catchError, map, merge, of, switchMap } from 'rxjs';
 
 import { fitTitle, seoTitle } from '../../core/page-title';
 import { trapTabKey } from '../../core/a11y';
-import { REGIONS, SERVICE_FEATURES, categoryKey, groupOf, offerKey, servicesAmong, stylesFor } from '../../core/catalog';
+import { DRIVER_OPTIONS, REGIONS, SERVICE_FEATURES, categoryKey, groupOf, offerKey, servicesAmong, stylesFor } from '../../core/catalog';
 import { cityDisplayEn, cityLocativeKa } from '../../core/city-name';
 import { breadcrumbList, catalogTrail, setJsonLd as writeJsonLd, webPage } from '../../core/structured-data';
 import { LanguageService } from '../../i18n/language.service';
@@ -826,9 +826,13 @@ export class VendorProfile implements OnDestroy {
     return [...v.alsoOffers.map(offerKey), ...servicesAmong(v.features).map((f) => `catalog.features.${f}`)];
   }
 
-  /** The features left for „დამატებით": what the place has or the work includes. */
+  /**
+   * The features left for „დამატებით": what the place has or the work includes. A car's driver
+   * reads „მძღოლით, მძღოლის გარეშე" whichever box was ticked first.
+   */
   protected extras(v: Vendor): string[] {
-    return v.features.filter((f) => !SERVICE_FEATURES.includes(f));
+    const own = v.features.filter((f) => !SERVICE_FEATURES.includes(f));
+    return [...own.filter((f) => !DRIVER_OPTIONS.includes(f)), ...DRIVER_OPTIONS.filter((f) => own.includes(f))];
   }
 
   /** The name's first letter, shown where the photos would be while a vendor has none. */

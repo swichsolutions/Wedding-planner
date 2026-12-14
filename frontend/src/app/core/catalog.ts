@@ -124,10 +124,42 @@ export const CATEGORY_SERVICES: Record<string, string[]> = {
   musika: ['lighting', 'sound', 'equipment'],
 };
 
-/** Everything a business of this category may tick: its group's features, then its category's own services. */
+/**
+ * Features one category is asked for that are not services (Beka, 2026-12-14): they describe the
+ * work, a profile lists them under „დამატებით", and the catalog filters by them. A car rental says
+ * whether its cars come with a driver, without one, or both: two boxes, because a box left empty
+ * must mean "not offered", never "the other one". In the catalog the pair is one chip, „მძღოლი",
+ * with the two as its choices (DRIVER_OPTIONS). Car decoration, the group's other category, is
+ * not asked; a business that also offers cars is (`extrasFor`). Mirrors CatalogRules.CategoryExtras
+ * in the API, which drops any other value on save.
+ */
+export const CATEGORY_EXTRAS: Record<string, string[]> = {
+  transporti: ['withDriver', 'selfDrive'],
+};
+
+/**
+ * The catalog's „მძღოლი" chip: one of the two, never both (every feature in the list's filter must
+ * be ticked, so two would find only the rentals that offer both). Shown on the cars' page and on
+ * their group's, not on car decoration's.
+ */
+export const DRIVER_CATEGORY = 'transporti';
+export const DRIVER_OPTIONS = CATEGORY_EXTRAS[DRIVER_CATEGORY];
+
+/** Everything a business of this category may tick: its group's features, then its category's own services and extras. */
 export const featuresFor = (slug: string): string[] => {
   const group = CATEGORIES.find((c) => c.slug === slug)?.group;
-  return [...new Set([...(group ? FEATURES[group] : []), ...(CATEGORY_SERVICES[slug] ?? [])])];
+  return [...new Set([...(group ? FEATURES[group] : []), ...(CATEGORY_SERVICES[slug] ?? []), ...(CATEGORY_EXTRAS[slug] ?? [])])];
+};
+
+/**
+ * A business's „დამატებით" boxes: its group's extras, then those of its own category and of the
+ * categories it also offers (a car decorator that also rents cars is listed on the cars' page, so
+ * it says whether they come with a driver). The API allows the same (CatalogRules.AllowedFor).
+ */
+export const extrasFor = (slug: string, alsoOffers: readonly string[] = []): string[] => {
+  const group = groupOf(slug);
+  const own = [slug, ...alsoOffers].flatMap((c) => CATEGORY_EXTRAS[c] ?? []);
+  return [...new Set([...(group ? extrasIn(group) : []), ...own])];
 };
 
 /** A business's features that are services, in the list's own order (not the order they were ticked in). */

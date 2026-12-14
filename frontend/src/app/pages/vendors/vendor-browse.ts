@@ -13,6 +13,8 @@ import { CarouselArrow } from '../../components/carousel-arrow/carousel-arrow';
 import { VendorService } from '../../core/vendor.service';
 import { Vendor, VendorFilter } from '../../core/vendor.models';
 import {
+  DRIVER_CATEGORY,
+  DRIVER_OPTIONS,
   GROUPS,
   GUEST_BUCKETS,
   GroupKey,
@@ -73,6 +75,10 @@ const JSON_LD_ID = 'catalog-jsonld';
 
 const csv = (v: string | null): string[] | undefined => (v ? v.split(',').filter(Boolean) : undefined);
 
+/** Where the „მძღოლი" chip stands: the cars' page and their group's, not car decoration's. */
+const takesDriver = (group: string | undefined, category: string | undefined): boolean =>
+  category ? category === DRIVER_CATEGORY : !!group && group === groupOf(DRIVER_CATEGORY);
+
 /**
  * /vendors — „სივრცეები და მომსახურებები" (guide §4): every category on one page. Picking a
  * group or category changes the results and filters in place; every filter lives in the URL,
@@ -132,11 +138,16 @@ export class VendorBrowse {
     const slug = this.slug();
     // Ignore non-numeric ?maxPrice (e.g. "abc" → NaN) instead of sending it to the API.
     const maxPrice = Number(p.get('maxPrice'));
+    // The address names the group or the category. ?group= and ?category= are the old form:
+    // known values are redirected to their address, so only unknown ones are still read here.
+    const group = (isCategory(slug) ? undefined : groupBySlug(slug)) ?? p.get('group') ?? undefined;
+    const category = (isCategory(slug) ? slug : null) ?? p.get('category') ?? undefined;
+    // The driver is kept in the address on the way to car decoration (the category links keep the
+    // filters), but narrows only where its chip is there to show it and take it off.
+    const features = csv(p.get('features'))?.filter((f) => !DRIVER_OPTIONS.includes(f) || takesDriver(group, category));
     return {
-      // The address names the group or the category. ?group= and ?category= are the old form:
-      // known values are redirected to their address, so only unknown ones are still read here.
-      group: (isCategory(slug) ? undefined : groupBySlug(slug)) ?? p.get('group') ?? undefined,
-      category: (isCategory(slug) ? slug : null) ?? p.get('category') ?? undefined,
+      group,
+      category,
       city: p.get('city') ?? undefined,
       region: p.get('region') ?? undefined,
       maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : undefined,
@@ -146,7 +157,7 @@ export class VendorBrowse {
       guests: p.get('guests') ?? undefined,
       setting: p.get('setting') ?? undefined,
       venueType: p.get('venueType') ?? undefined,
-      features: csv(p.get('features')),
+      features: features?.length ? features : undefined,
       q: p.get('q') ?? undefined,
       sort: p.get('sort') ?? undefined,
       vip: p.get('vip') === '1' || undefined,
@@ -175,6 +186,13 @@ export class VendorBrowse {
     // a venue's services (staff, lighting, sound, a coordinator) are on its profile, not in the filters
     return extrasIn(g).filter((f) => !primary.includes(f));
   });
+  /**
+   * A car rental's driver (2026-12-14): one chip with two choices, not two toggles. A rental ticks
+   * one box or both; the couple picks one answer, and a rental with both is found under either.
+   */
+  protected readonly showDriver = computed(() => takesDriver(this.group() ?? undefined, this.filter().category));
+  protected readonly driverOptions = computed(() => this.named(DRIVER_OPTIONS, 'catalog.features.'));
+  protected readonly driver = computed(() => this.filter().features?.find((f) => DRIVER_OPTIONS.includes(f)));
   /** „მეტი ფილტრი" holds the venue type and the remaining features. */
   protected readonly hasMore = computed(() => this.group() === 'venues' || this.moreFeatures().length > 0);
   protected readonly moreOpen = signal(false);
@@ -410,6 +428,12 @@ export class VendorBrowse {
   protected toggleFeature(feature: string): void {
     const current = this.filter().features ?? [];
     const next = current.includes(feature) ? current.filter((f) => f !== feature) : [...current, feature];
+    this.navigate({ features: next.length ? next.join(',') : null });
+  }
+
+  /** The driver chip's choice replaces the other one; '' takes it off. */
+  protected setDriver(value: string): void {
+    const next = [...(this.filter().features ?? []).filter((f) => !DRIVER_OPTIONS.includes(f)), ...(value ? [value] : [])];
     this.navigate({ features: next.length ? next.join(',') : null });
   }
 

@@ -363,4 +363,11 @@ describe('VendorProfile: what a business also offers', () => {
     ]);
     expect(listed('profile.extras')).toEqual(['catalog.features.jazz']);
   });
+
+  // A car rental's driver (2026-12-14): under „დამატებით", not with what it also offers.
+  it('lists a car rental’s driver under the extras, with a driver first whichever was ticked first', async () => {
+    await open({ categorySlug: 'transporti', group: 'cars', priceUnit: 'event', features: ['selfDrive', 'withDriver'] });
+    expect(listed('profile.extras')).toEqual(['catalog.features.withDriver', 'catalog.features.selfDrive']);
+    expect(listed('profile.alsoOffers')).toBeNull();
+  });
 });

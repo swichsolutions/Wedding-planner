@@ -122,8 +122,9 @@ public class VendorsController : ControllerBase
         if (CatalogRules.OneOf(venueType, CatalogRules.VenueTypes) is string vt)
             query = query.Where(v => v.VenueType == vt);
 
-        var allFeatures = CatalogRules.Features.Values.SelectMany(f => f).ToArray();
-        foreach (var f in CatalogRules.Clean(features?.Split(','), allFeatures))
+        // Every feature asked for must be ticked. A car's driver is one choice in the catalog
+        // (with one or without), and a rental that offers both has both ticked, so it is found either way.
+        foreach (var f in CatalogRules.Clean(features?.Split(','), CatalogRules.FilterFeatures))
             query = query.Where(v => v.Features.Contains(f));
 
         // Free-text search over name, description and category name (either language).

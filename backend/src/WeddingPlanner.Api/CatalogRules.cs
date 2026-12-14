@@ -90,10 +90,33 @@ public static class CatalogRules
         ["musika"] = new[] { "lighting", "sound", "equipment" },
     };
 
-    /// <summary>What a business of this category may tick: its group's list, then its category's own services.</summary>
-    public static string[] AllowedFor(string group, string categorySlug) =>
+    /// <summary>
+    /// Features one category is asked for that are not services (Beka, 2026-12-14): they describe
+    /// the work, the profile lists them under „დამატებით", and the catalog filters by them. A car
+    /// rental says whether its cars come with a driver, without one, or both: two boxes, because a
+    /// box left empty must mean "not offered", never "the other one". Car decoration, the group's
+    /// other category, is not asked; a business that also offers cars is (<see cref="AllowedFor"/>).
+    /// Mirrored by CATEGORY_EXTRAS in core/catalog.ts.
+    /// </summary>
+    public static readonly Dictionary<string, string[]> CategoryExtras = new()
+    {
+        ["transporti"] = new[] { "withDriver", "selfDrive" },
+    };
+
+    /// <summary>Every feature the catalog may filter by (the list's ?features=).</summary>
+    public static readonly string[] FilterFeatures =
+        Features.Values.SelectMany(f => f).Concat(CategoryExtras.Values.SelectMany(f => f)).Distinct().ToArray();
+
+    /// <summary>
+    /// What a business of this category may tick: its group's list, its category's own services
+    /// and extras, then the extras of the categories it also offers (a car decorator that also
+    /// rents cars is found on the cars' page, so it says whether they come with a driver).
+    /// </summary>
+    public static string[] AllowedFor(string group, string categorySlug, IEnumerable<string>? alsoOffers = null) =>
         (Features.GetValueOrDefault(group) ?? Array.Empty<string>())
             .Concat(CategoryServices.GetValueOrDefault(categorySlug) ?? Array.Empty<string>())
+            .Concat(new[] { categorySlug }.Concat(alsoOffers ?? Array.Empty<string>())
+                .SelectMany(c => CategoryExtras.GetValueOrDefault(c) ?? Array.Empty<string>()))
             .Distinct()
             .ToArray();
 

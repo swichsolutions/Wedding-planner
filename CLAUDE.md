@@ -447,6 +447,20 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   several businesses that do only this, make „ხმა და განათება" a category under „მუსიკა და
   გართობა" then; an empty category page now would cost more than a missing one. Same deploy
   order: the API first.
+- **A car's driver (Beka, 2026-12-14):** a car rental (`transporti`) ticks „მძღოლით", „მძღოლის
+  გარეშე" or both: two boxes, not one, because a box left empty must mean "not offered", never "the
+  other one". They are extras, not services: under „დამატებით" on the profile („მძღოლით" first
+  whichever was ticked first) and in the dashboard. Asked per category (`CATEGORY_EXTRAS` and
+  `extrasFor` in `core/catalog.ts`; `CatalogRules.CategoryExtras` and `AllowedFor` in the API, which
+  must match): car decoration is not asked, unless it ticks „მანქანა" under „ასევე სთავაზობ" (then it
+  is listed on the cars' page, so it is asked too).
+  - In the catalog the pair is ONE chip, „მძღოლი", with the two as its choices, on `/transporti` and
+    the group's page, not on car decoration's. Not two toggles: the list's `?features=` must all be
+    ticked, so two toggles on would find only the rentals that offer both. A rental with both is
+    found under either. A driver carried to car decoration by the category links stays in the
+    address but does not narrow the list there (no chip to show it).
+  - No car business was live when it was built. When it goes live the API goes first (the old one
+    drops a feature it does not know on save).
 - **Tap targets (2026-12-10):** whatever a finger taps answers on 44px. A link that is one line
   of text keeps its look and gets an invisible edge instead: `@include touch.hit-area(8px)`
   (`styles/_touch.scss`, uses `::after`); keep the edge inside the gap to the next control, and

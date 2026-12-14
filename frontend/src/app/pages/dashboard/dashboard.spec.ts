@@ -212,6 +212,30 @@ describe('Dashboard: a package’s price unit, in the admin editor', () => {
     expect(put.request.body.features).toEqual(['jazz', 'sound', 'lighting', 'equipment']);
   });
 
+  // A car rental says whether its cars come with a driver, without one, or both (2026-12-14).
+  it('asks a car rental for its driver with two boxes under „დამატებით", and saves both when both are ticked', async () => {
+    await open(business('transporti', 'cars'));
+    expect(names('d-feat-l')).toEqual(['catalog.features.withDriver', 'catalog.features.selfDrive']);
+    for (const box of ticks('d-feat-l').map((l) => l.querySelector('input')!)) {
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    }
+    await fixture.whenStable();
+    el().querySelector<HTMLFormElement>('form.dash__form')!.dispatchEvent(new Event('submit'));
+    const put = httpMock.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/api/admin/vendors/2'));
+    expect(put.request.body.features).toEqual(['withDriver', 'selfDrive']);
+  });
+
+  it('asks car decoration for no driver, until it ticks that it also offers cars', async () => {
+    await open(business('manqanis-gaformeba', 'cars'));
+    expect(names('d-feat-l')).toEqual([]);
+    const cars = ticks('d-also-l').find((l) => l.textContent!.trim() === 'category.transport')!.querySelector('input')!;
+    cars.checked = true;
+    cars.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(names('d-feat-l')).toEqual(['catalog.features.withDriver', 'catalog.features.selfDrive']);
+  });
+
   it('asks nobody else for equipment: not a rental, not a venue', async () => {
     await open(business('inventari', 'decor'));
     expect(names('d-also-l')).not.toContain('catalog.features.equipment');

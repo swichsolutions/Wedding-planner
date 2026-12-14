@@ -739,7 +739,9 @@
       "delivery": "მიტანა",
       "sale": "იყიდება",
       "rental": "ქირავდება",
-      "comesToYou": "გამოძახებით"
+      "comesToYou": "გამოძახებით",
+      "withDriver": "მძღოლით",
+      "selfDrive": "მძღოლის გარეშე"
     },
     "offers": {
       "catering": "კვება და ქეითერინგი"
@@ -1608,6 +1610,8 @@
     "anySetting": "ნებისმიერი",
     "venueType": "სივრცის ტიპი",
     "anyVenueType": "ნებისმიერი",
+    "driver": "მძღოლი",
+    "anyDriver": "ნებისმიერი",
     "sort": "დალაგება",
     "sortShort": {
       "price_asc": "ჯერ იაფი",

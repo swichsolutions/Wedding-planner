@@ -244,3 +244,99 @@ describe('VendorBrowse: the row of group tiles', () => {
     expect(ring()).toBeNull();
   });
 });
+
+// A car rental ticks „მძღოლით", „მძღოლის გარეშე" or both (2026-12-14). The couple picks one answer
+// in one chip: two toggles would find only the rentals that offer both when both were on.
+describe('VendorBrowse: the driver of a car', () => {
+  let fixture: ComponentFixture<VendorBrowse>;
+  let httpMock: HttpTestingController;
+  let navigate: ReturnType<typeof vi.fn>;
+  /** The features each vendor list asked for, in order. */
+  let listed: (string | null)[];
+  const chip = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('app-filter-chip[name="driver"]');
+  const select = () => chip()!.querySelector<HTMLSelectElement>('select')!;
+
+  /** The catalog at this address segment with these query parameters, its requests answered. */
+  async function open(slug: string | null, query: Record<string, string> = {}): Promise<void> {
+    localStorage.clear();
+    listed = [];
+    const params = convertToParamMap(slug ? { slug } : {});
+    TestBed.configureTestingModule({
+      imports: [VendorBrowse],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: new BehaviorSubject(convertToParamMap(query)),
+            paramMap: new BehaviorSubject(params),
+            snapshot: { queryParamMap: convertToParamMap(query), paramMap: params },
+          },
+        },
+      ],
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+    navigate = vi.fn().mockResolvedValue(true);
+    TestBed.inject(Router).navigate = navigate as unknown as Router['navigate'];
+    fixture = TestBed.createComponent(VendorBrowse);
+    await fixture.whenStable();
+    for (const req of httpMock.match((r) => r.url.includes('/api/vendors'))) {
+      listed.push(req.request.params.get('features'));
+      req.flush([]);
+    }
+    for (const req of httpMock.match(() => true)) req.flush(req.request.url.includes('/api/content') ? [] : null);
+    await fixture.whenStable();
+  }
+
+  /** The visitor picks a row of the chip's list ('' is „ნებისმიერი"). */
+  function pick(value: string): void {
+    select().value = value;
+    select().dispatchEvent(new Event('change'));
+  }
+
+  const asked = () => navigate.mock.calls.map(([, extras]) => extras?.queryParams);
+
+  afterEach(() => {
+    httpMock.match(() => true);
+    localStorage.clear();
+  });
+
+  it('stands on the cars’ page and on their group’s, with the two answers after „ნებისმიერი"', async () => {
+    await open('transporti');
+    expect([...select().options].map((o) => o.value)).toEqual(['', 'withDriver', 'selfDrive']);
+    TestBed.resetTestingModule();
+    await open('saqortsilo-manqanebi');
+    expect(chip()).not.toBeNull();
+  });
+
+  it('is not on car decoration’s page, nor on any other', async () => {
+    for (const slug of ['manqanis-gaformeba', 'kaba', 'darbazi', null]) {
+      await open(slug);
+      expect(chip(), String(slug)).toBeNull();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('asks the list for the answer chosen, and shows it as chosen', async () => {
+    await open('transporti', { features: 'selfDrive' });
+    expect(listed).toEqual(['selfDrive']);
+    expect(select().value).toBe('selfDrive');
+    expect(chip()!.classList.contains('is-used')).toBe(true);
+  });
+
+  it('replaces one answer with the other, never keeps both', async () => {
+    await open('transporti', { features: 'withDriver' });
+    pick('selfDrive');
+    pick('');
+    // (the router is a stand-in here, so the address still says „მძღოლით" at the second pick)
+    expect(asked()).toEqual([{ features: 'selfDrive' }, { features: null }]);
+  });
+
+  it('does not narrow car decoration by a driver the category link carried over', async () => {
+    await open('manqanis-gaformeba', { features: 'withDriver' });
+    expect(listed).toEqual([null]);
+  });
+});
