@@ -21,8 +21,10 @@ import { focusFirstInvalid } from '../../core/forms';
 import { photoErrorKey, preparePhoto } from '../../core/photo-file';
 import {
   CATEGORIES,
+  GROUPS,
   GroupKey,
   PRICE_UNITS,
+  PROFILE_ONLY_OFFERS,
   REGIONS,
   SETTINGS,
   TRAVEL_POLICIES,
@@ -212,6 +214,18 @@ export class Dashboard {
     const own = this.vendor()?.categorySlug;
     return g ? categoriesIn(g).filter((c) => c.slug !== own) : [];
   });
+  /**
+   * The other groups' categories, behind a folded row (Beka, 2026-12-24: a decorator that also
+   * decorates cars, or rents them, is found on that page too). Catering stays with the venues.
+   */
+  protected readonly otherGroups = computed(() => {
+    const g = this.group();
+    return GROUPS.filter((x) => x !== g)
+      .map((group) => ({ group, categories: categoriesIn(group).filter((c) => !PROFILE_ONLY_OFFERS.includes(c.slug)) }))
+      .filter((x) => x.categories.length > 0);
+  });
+  /** The folded row starts open when a category of another group is ticked; after that it is the owner's. */
+  protected readonly otherGroupsOpen = signal(false);
   protected readonly groupStyles = computed(() => {
     const g = this.group();
     return g ? stylesFor(g) : [];
@@ -317,6 +331,7 @@ export class Dashboard {
           });
           this.servedRegions.set(v.servedRegions ?? []);
           this.alsoOffers.set(v.alsoOffers ?? []);
+          this.otherGroupsOpen.set((v.alsoOffers ?? []).some((c) => groupOf(c) !== this.group()));
           this.chosenStyles.set(v.styles ?? []);
           this.chosenFeatures.set(v.features ?? []);
           this.packages.clear();

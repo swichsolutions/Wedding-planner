@@ -78,7 +78,10 @@ public static class IndexNowPaths
 
     /// <summary>
     /// The pages of the other categories a vendor ticked ("also offers"): they list it too
-    /// (VendorsController's list takes a category from either place).
+    /// (VendorsController's list takes a category from either place), and so does the group's
+    /// page when the category is of another group (2026-12-24). The vendor's own group's page
+    /// comes out again here; callers gather paths into a set, or the repeat marks a page that
+    /// changed anyway.
     /// </summary>
     public static IEnumerable<string> ForAlsoOffered(IEnumerable<string> categorySlugs, string citySlug)
     {
@@ -86,6 +89,8 @@ public static class IndexNowPaths
         {
             if (citySlug != "") yield return $"/{category}/{citySlug}";
             yield return $"/{category}";
+            if (CatalogRules.GroupOf(category) is string groupKey
+                && SiteAddresses.GroupSlugs.TryGetValue(groupKey, out var group)) yield return $"/{group}";
         }
     }
 

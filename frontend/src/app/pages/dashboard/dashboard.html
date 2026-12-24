@@ -310,6 +310,23 @@
                     </div>
                   }
 
+                  <!-- categories of the other groups (2026-12-24), folded: a decorator that also decorates cars is found on that page too -->
+                  <details class="dash__more" [open]="otherGroupsOpen()" (toggle)="otherGroupsOpen.set($any($event.target).open)">
+                    <summary class="dash__more-sum">{{ 'dash.otherGroups' | translate }}</summary>
+                    <p class="dash__check-note">{{ 'dash.otherGroupsHint' | translate }}</p>
+                    @for (g of otherGroups(); track g.group) {
+                      <div class="dash__checks dash__checks--other" role="group" [attr.aria-labelledby]="'d-also-' + g.group">
+                        <span [id]="'d-also-' + g.group" class="dash__checks-label">{{ 'catalog.groups.' + g.group | translate }}</span>
+                        @for (c of g.categories; track c.slug) {
+                          <label class="dash__check">
+                            <input type="checkbox" [checked]="alsoOffers().includes(c.slug)" (change)="toggleIn('alsoOffers', c.slug)" />
+                            {{ offerKey(c.slug) | translate }}
+                          </label>
+                        }
+                      </div>
+                    }
+                  </details>
+
                   @if (groupStyles().length) {
                     <div class="dash__checks" role="group" aria-labelledby="d-styles-l">
                       <span id="d-styles-l" class="dash__checks-label">{{ 'dash.styles' | translate }}</span>

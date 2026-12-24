@@ -85,8 +85,13 @@ public class VendorsController : ControllerBase
             .AsNoTracking()
             .Where(v => v.IsApproved);
 
+        // A group's page lists its own categories' businesses and those that tick one of its
+        // categories under "also offers" from another group (2026-12-24), as the category page does.
         if (!string.IsNullOrWhiteSpace(group))
-            query = query.Where(v => v.Category.GroupKey == group);
+        {
+            var groupCategories = CatalogRules.ListedCategoriesOf(group);
+            query = query.Where(v => v.Category.GroupKey == group || v.AlsoOffers.Any(c => groupCategories.Contains(c)));
+        }
         // A category also matches vendors who list it under "also offers"
         // (a photographer who films shows up under videographers too). Catering is the exception:
         // a venue's "food & catering" is a line on its profile, and the page lists caterers alone.

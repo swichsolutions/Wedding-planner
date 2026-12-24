@@ -212,6 +212,44 @@ describe('Dashboard: a package’s price unit, in the admin editor', () => {
     expect(put.request.body.features).toEqual(['jazz', 'sound', 'lighting', 'equipment']);
   });
 
+  // „ასევე სთავაზობ" may name a category of any group (2026-12-24): the other groups' categories
+  // wait behind a folded row under the group's own boxes, catering stays with the venues.
+  const otherBoxes = () => [...el().querySelectorAll<HTMLLabelElement>('details.dash__more label.dash__check')];
+  const otherNames = () => otherBoxes().map((l) => l.textContent!.trim());
+
+  it('offers a decorator the other groups’ categories, folded, without the venues’ catering', async () => {
+    await open(business('dekori', 'decor'));
+    expect(names('d-also-l')).toEqual(['category.florist', 'category.rental']);
+    const more = el().querySelector<HTMLDetailsElement>('details.dash__more')!;
+    expect(more.open).toBe(false);
+    expect(otherNames()).toContain('category.transport');
+    expect(otherNames()).toContain('category.carDecor');
+    expect(otherNames()).toContain('category.venue');
+    expect(otherNames()).not.toContain('catalog.offers.catering');
+    expect(otherNames()).not.toContain('category.catering');
+    expect(otherNames()).not.toContain('category.florist');
+    expect(names('d-also-cars')).toEqual(['category.transport', 'category.carDecor']);
+  });
+
+  it('opens the folded row for a saved category of another group, and saves a ticked one', async () => {
+    await open({ ...business('dekori', 'decor'), alsoOffers: ['manqanis-gaformeba'] });
+    const more = el().querySelector<HTMLDetailsElement>('details.dash__more')!;
+    expect(more.open).toBe(true);
+    const boxOf = (name: string) => otherBoxes().find((l) => l.textContent!.trim() === name)!.querySelector('input')!;
+    expect(boxOf('category.carDecor').checked).toBe(true);
+    boxOf('category.transport').checked = true;
+    boxOf('category.transport').dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    el().querySelector<HTMLFormElement>('form.dash__form')!.dispatchEvent(new Event('submit'));
+    const put = httpMock.expectOne((r) => r.method === 'PUT' && r.url.endsWith('/api/admin/vendors/2'));
+    expect(put.request.body.alsoOffers).toEqual(['manqanis-gaformeba', 'transporti']);
+  });
+
+  it('asks a decorator that also rents cars about the driver', async () => {
+    await open({ ...business('dekori', 'decor'), alsoOffers: ['transporti'] });
+    expect(names('d-feat-l')).toEqual(['catalog.features.withDriver', 'catalog.features.selfDrive']);
+  });
+
   // A car rental says whether its cars come with a driver, without one, or both (2026-12-14).
   it('asks a car rental for its driver with two boxes under „დამატებით", and saves both when both are ticked', async () => {
     await open(business('transporti', 'cars'));

@@ -248,13 +248,16 @@ public class VendorDashboardController : ControllerBase
     /// <summary>
     /// The catalog attributes (PROPOSALS.md P2–P5). Values outside the allowed lists are dropped,
     /// attributes that don't apply to the vendor's group are cleared (venue fields for a
-    /// photographer, styles for a cake shop), and "also offers" stays within the same group.
+    /// photographer, styles for a cake shop). "Also offers" may name a category of any group
+    /// (Beka, 2026-12-24: a decorator that also decorates cars, or rents them, is found on that
+    /// page too; until then it stayed within the business's own group). Catering is the one offer
+    /// that stays with its group: it is a line on a venue's profile, and means nothing elsewhere.
     /// </summary>
     private async Task ApplyCatalogFieldsAsync(Vendor v, VendorEditDto dto)
     {
         var group = v.Category.GroupKey;
-        var sameGroup = await _db.Categories
-            .Where(c => c.GroupKey == group && c.Id != v.CategoryId)
+        var offerable = await _db.Categories
+            .Where(c => c.Id != v.CategoryId && (c.GroupKey == group || !CatalogRules.ProfileOnlyOffers.Contains(c.Slug)))
             .Select(c => c.Slug)
             .ToListAsync();
 
@@ -265,7 +268,7 @@ public class VendorDashboardController : ControllerBase
         v.ServedRegions = isVenue
             ? new List<string>()
             : CatalogRules.Clean(dto.ServedRegions, CatalogRules.Regions).Where(r => r != v.Region).ToList();
-        v.AlsoOffers = CatalogRules.Clean(dto.AlsoOffers, sameGroup);
+        v.AlsoOffers = CatalogRules.Clean(dto.AlsoOffers, offerable);
         v.Styles = CatalogRules.StyleGroups.Contains(group)
             ? CatalogRules.Clean(dto.Styles, CatalogRules.Styles)
                 .Where(s => s != "documentary" || group == "photo").ToList()

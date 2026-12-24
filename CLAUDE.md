@@ -419,7 +419,7 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   - Not taken: a left column with the category tree (alta.ge, dressup.ge). The filters are a row
     of chips, and a column would need a second design for phones.
 - **What a venue also offers (Beka, 2026-12-11):** a profile's „ასევე სთავაზობს" row is two lists
-  drawn as one. First the categories of its group the business ticked (`Vendor.AlsoOffers`, which
+  drawn as one. First the categories the business ticked (`Vendor.AlsoOffers`, which
   also lists it on that category's page); catering reads „კვება და ქეითერინგი" there (`offerKey`
   in `core/catalog.ts`), while the category, its page and its address stay „ქეითერინგი". Catering
   is the one offer that is a line on the profile only (his choice the same day): a restaurant
@@ -432,6 +432,22 @@ invitation at `/w/…`, which keeps its own design. New pages follow the same ru
   category). They are kept with the features (`SERVICE_FEATURES`; `CatalogRules.Features` in the
   API must list them too) and are not catalog filters. Parking and rooms stay under „დამატებით".
   When this goes live the API goes first: the old one drops a service it does not know on save.
+- **„ასევე სთავაზობ" crosses groups (Beka, 2026-12-24).** Until then a business could tick only
+  the categories of its own group, and a decorator that also decorates cars, or rents them, had no
+  way to be found on the cars' pages (the alternative, two accounts, is still what fits two truly
+  separate businesses with their own photos and prices; several profiles under one account is not
+  built, and waits for a business that asks for it). Now the API takes any category but the
+  business's own (`ApplyCatalogFieldsAsync`); catering is the one that stays with the venues
+  (`CatalogRules.ProfileOnlyOffers`, mirrored by `PROFILE_ONLY_OFFERS` in `core/catalog.ts`). In
+  the dashboard the group's own boxes stay as they were, and the other groups' categories wait
+  behind a folded „სხვა ჯგუფის კატეგორიები" row (`.dash__more`), open when one is ticked, with one
+  line of warning: the profile is listed there with its main photo and price. A group's page
+  lists such a business too (`CatalogRules.ListedCategoriesOf`, in `VendorsController.List`), and
+  `IndexNowPaths.ForAlsoOffered` names the other group's page. The extras of a ticked category
+  follow it as before (a decorator that rents cars is asked about the driver). The card on the
+  other page still says the business's own category („დეკორატორი · თბილისი"): that is honest, and
+  one profile has one photo pool and one price. Deploy order: the API first (the old one drops
+  a category of another group on save).
 - **Sound and lighting are not a category (Beka, 2026-12-11).** He asked whether they need one or
   belong in „სხვა მომსახურებები". Neither: The Knot (25 categories) and Zola (12) have none, and
   WeddingWire's "Lighting & Decor" is decorators with a few audio firms, its smallest category.

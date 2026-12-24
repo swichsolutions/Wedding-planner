@@ -983,6 +983,8 @@
     "servedRegions": "Regions you work in",
     "ownRegion": "(main)",
     "alsoOffers": "You also offer",
+    "otherGroups": "Categories from other groups",
+    "otherGroupsHint": "Tick only what you really offer: your profile is listed on that category's page too, with your main photo and price.",
     "styles": "Style",
     "features": "Extras",
     "venueTitle": "Venue",

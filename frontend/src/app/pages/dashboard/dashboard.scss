@@ -553,6 +553,32 @@
   color: var(--ink-500);
 }
 
+// the other groups' categories, folded under the group's own boxes (2026-12-24)
+.dash__more {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.dash__more-sum {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  color: var(--ink-700);
+  cursor: pointer;
+  width: fit-content;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+}
+
+.dash__checks--other .dash__checks-label {
+  font-weight: var(--fw-regular);
+  color: var(--ink-500);
+}
+
 // the videos panel, under the photos
 .dash__videos {
   display: grid;

@@ -1,3 +1,5 @@
+using WeddingPlanner.Infrastructure.Data;
+
 namespace WeddingPlanner.Api;
 
 /// <summary>
@@ -127,6 +129,25 @@ public static class CatalogRules
     /// category (a photographer who films is found among videographers).
     /// </summary>
     public static readonly string[] ProfileOnlyOffers = { "keiteringi" };
+
+    /// <summary>
+    /// The categories of a group that list a business ticking them under "also offers": the
+    /// group's own, without the profile-only ones. Used where a group's page gathers businesses
+    /// from other groups (2026-12-24).
+    /// </summary>
+    public static string[] ListedCategoriesOf(string group) =>
+        CategoryCatalog.Categories
+            .Where(c => c.Group == group && !ProfileOnlyOffers.Contains(c.Slug))
+            .Select(c => c.Slug)
+            .ToArray();
+
+    /// <summary>The group a catalog category belongs to, or null for a slug the catalog does not know.</summary>
+    public static string? GroupOf(string categorySlug)
+    {
+        foreach (var c in CategoryCatalog.Categories)
+            if (c.Slug == categorySlug) return c.Group;
+        return null;
+    }
 
     public static readonly string[] Settings = { "indoor", "outdoor", "both" };
     public static readonly string[] VenueTypes = { "restaurant", "hall", "openAir", "winery", "hotel", "villa" };

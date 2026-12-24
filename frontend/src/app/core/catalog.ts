@@ -227,6 +227,13 @@ export const categoryKey = (slug: string): string =>
  */
 const OFFERED_AS: Record<string, string> = { keiteringi: 'catalog.offers.catering' };
 
+/**
+ * Offers that are a line on the profile only (CatalogRules.ProfileOnlyOffers in the API). Since
+ * 2026-12-24 a business may tick a category of any group under „ასევე სთავაზობ"; these stay with
+ * their own group (a venue's catering means nothing on a decorator).
+ */
+export const PROFILE_ONLY_OFFERS: readonly string[] = ['keiteringi'];
+
 export const offerKey = (slug: string): string => OFFERED_AS[slug] ?? categoryKey(slug);
 
 export const cityName = (slug: string): string =>
